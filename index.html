@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Redmi Affordability Store — Dec 2026</title>
+  <title>I ❤MI — Redmi Affordability Store — Dec 2026</title>
   <meta name="description" content="Redmi & Xiaomi Mobiles, Pads and TVs with prices, official mi.com.in specifications, product images, December 2026 affordability schemes and offline photo import.">
   <style>
 :root{
@@ -237,6 +237,15 @@ td strong{color:var(--ink);font-weight:750}
 .source-line a:hover{text-decoration:underline}
 
 /* ---------- File upload / offline OCR ---------- */
+.lang-btn{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#fff;border-radius:999px;
+  padding:10px 14px;font-size:12.5px;font-weight:800;white-space:nowrap;backdrop-filter:blur(8px);transition:.2s}
+.lang-btn:hover{background:rgba(255,255,255,.18)}
+.privacy-mini{display:inline-block;margin-top:6px;font-size:10px;color:#bfe8d1;background:rgba(11,145,97,.18);
+  border:1px solid rgba(120,230,180,.28);border-radius:999px;padding:3px 9px}
+.privacy-pill{color:#bfe8d1!important;border-color:rgba(120,230,180,.3)!important;background:rgba(11,145,97,.14)!important}
+.saveline{color:var(--green)}
+.hashbox{background:#f7f8fa;border:1px solid #edeff3;border-radius:var(--r-sm);padding:10px;
+  font-size:10.5px;word-break:break-all;margin:6px 0 0;color:var(--ink-2)}
 .upload-btn{border:1px solid rgba(255,255,255,.2);background:linear-gradient(135deg,#ff9a4d,#ff5400);
   color:#fff;border-radius:999px;padding:10px 17px;font-size:12.5px;font-weight:800;white-space:nowrap;
   box-shadow:0 8px 18px rgba(255,84,0,.28),inset 0 1px 0 rgba(255,255,255,.3);transition:.2s}
@@ -289,14 +298,16 @@ td strong{color:var(--ink);font-weight:750}
   <header class="topbar">
     <div class="logo">Mi</div>
     <div class="brandblock">
-      <h1>Redmi Affordability Store</h1>
-      <p>Mobiles · Pads · TVs — prices, specs &amp; Dec\'26 schemes</p>
+      <h1>I ❤MI <span style="font-size:12px;font-weight:600;color:#c3c8d2">· Affordability Store</span></h1>
+      <p id="brandSub">Mobiles · Pads · TVs — prices, specs &amp; Dec\'26 schemes</p>
+      <span class="privacy-mini" id="privacyPill">🔒 Offline · No data leaves device</span>
     </div>
     <div class="searchwrap">
       <span>🔎</span>
       <input id="globalSearch" type="search" placeholder="Search model, e.g. Note 17 Pro or Pad 8" autocomplete="off">
     </div>
-    <button class="upload-btn" data-act="upload" title="Update prices and schemes from a PDF or photo">📄 Upload file</button>
+    <button class="lang-btn" id="langBtn" data-act="lang" title="Switch language / भाषा बदलें">हिन्दी</button>
+    <button class="upload-btn" id="headerUpload" data-act="upload" title="Update prices and schemes from a PDF or photo">📄 Upload file</button>
     <input id="photoInput" type="file" accept=".pdf,image/*" multiple hidden>
   </header>
 
@@ -1779,7 +1790,7 @@ function ocrUpdateRow(row, fields, log, title) {
 
 function ocrApply(results, rawText) {
   if (!results.length) {
-    ocrShow('No price or scheme values could be read from that file.', []);
+    ocrShow(t('ocr.novalues'), []);
     return;
   }
   const before = ocrSnapshot();
@@ -1880,15 +1891,15 @@ function ocrApply(results, rawText) {
   if (backdrop) backdrop.remove();
   if (typeof state !== 'undefined') state.selected = null;
   if (typeof render === 'function') render();
-  ocrShow('Updated ' + log.length + ' value' + (log.length === 1 ? '' : 's') + ' from the file. Undo is available.', log, rawText);
+  ocrShow(t('ocr.updated').replace('{n}', log.length), log, rawText);
 }
 
 function ocrUndo() {
-  if (!ocrHistory.length) { ocrShow('Nothing to undo yet.', []); return; }
+  if (!ocrHistory.length) { ocrShow(t('ocr.nothing'), []); return; }
   ocrRestore(ocrHistory.pop());
   ocrPersist();
   if (typeof render === 'function') render();
-  ocrShow('Undid the last file update.', []);
+  ocrShow(t('ocr.undid'), []);
 }
 
 function ocrReset() {
@@ -1896,7 +1907,7 @@ function ocrReset() {
   ocrHistory = [];
   ocrPersist();
   if (typeof render === 'function') render();
-  ocrShow('Restored all prices and schemes to the original Dec’26 PDF.', []);
+  ocrShow(t('ocr.resetmsg'), []);
 }
 
 /* ---------------- Local OCR engine ---------------- */
@@ -2060,7 +2071,7 @@ async function ocrHandleFiles(files) {
     return /^image\//.test(String(f.type || '')) || ocrIsPDF(f);
   });
   if (!list.length) return;
-  ocrShow('Reading ' + list.length + ' file' + (list.length === 1 ? '' : 's') + '…', []);
+  ocrShow((state.lang === 'hi' ? 'फ़ाइल पढ़ी जा रही है…' : 'Reading ' + list.length + ' file' + (list.length === 1 ? '' : 's') + '…'), []);
   try {
     const allText = [];
     let lines = [];
@@ -2074,7 +2085,7 @@ async function ocrHandleFiles(files) {
         allText.push(got.text);
         lines = lines.concat(got.lines);
       } else {
-        ocrProgress('Recognising photo ' + (i + 1) + ' of ' + list.length, base);
+        ocrProgress(state.lang === 'hi' ? ('फ़ोटो ' + (i + 1) + '/' + list.length + ' पढ़ी जा रही है') : ('Recognising photo ' + (i + 1) + ' of ' + list.length), base);
         worker = worker || await getOCRWorker();
         const res = await worker.recognize(file, { tessedit_pageseg_mode: '6' }, { text: true, blocks: true });
         const data = (res && res.data) || {};
@@ -2100,14 +2111,14 @@ function ocrEnsurePanel() {
   if (el) return el;
   document.body.insertAdjacentHTML('beforeend',
     '<div class="ocr-modal hidden" id="ocrPanel"><div class="ocr-card">' +
-    '<div class="ocr-head"><div><b>File update</b><span>PDF or photo · offline reader · English</span></div>' +
+    '<div class="ocr-head"><div><b>' + t('ocr.title') + '</b><span>' + t('ocr.sub') + '</span></div>' +
     '<button class="ocr-x" data-act="ocr-close">×</button></div>' +
     '<p class="ocr-msg" id="ocrMsg"></p>' +
     '<div class="ocr-progress"><i id="ocrBar"></i></div>' +
     '<div class="ocr-log" id="ocrLog"></div>' +
-    '<details class="ocr-raw" id="ocrRawWrap" hidden><summary>Extracted text</summary><pre id="ocrRaw"></pre></details>' +
-    '<div class="ocr-actions"><button data-act="ocr-undo">↶ Undo last update</button>' +
-    '<button data-act="ocr-reset">Reset to PDF</button><button data-act="ocr-close">Done</button></div>' +
+    '<details class="ocr-raw" id="ocrRawWrap" hidden><summary>' + t('ocr.raw') + '</summary><pre id="ocrRaw"></pre></details>' +
+    '<div class="ocr-actions"><button data-act="ocr-undo">' + t('ocr.undo') + '</button>' +
+    '<button data-act="ocr-reset">' + t('ocr.reset') + '</button><button data-act="ocr-close">' + t('ocr.done') + '</button></div>' +
     '</div></div>');
   return document.getElementById('ocrPanel');
 }
@@ -2152,10 +2163,145 @@ function ocrShow(message, log, rawText) {
 ocrLoad();
 buildProductAliases();
 
+/* ---------- Offline translations ---------- */
+const SOURCE_PDF = "Xiaomi Dec'26-Affordability Schemes.pdf";
+const SOURCE_PDF_SHA = '577871c7c9dba7ddf324f9584dcaa74f78b2ab1b66e97ca114d08c24608dbdae';
+const APP_VERSION = '1.2.0';
+
+const I18N = {
+  en: {
+    'nav.home': 'Home', 'nav.mobile': 'Mobiles', 'nav.tablet': 'Pads', 'nav.tv': 'TVs',
+    'nav.schemes': 'Affordability Schemes', 'nav.notes': 'Terms & Velocity', 'nav.sources': 'Data & Sources',
+    'brand.sub': "Mobiles · Pads · TVs — prices, specs & Dec'26 schemes",
+    'search.ph': 'Search model, e.g. Note 17 Pro or Pad 8',
+    'upload': '📄 Upload file', 'upload.update': '📄 Update from file', 'lang': 'हिन्दी',
+    'privacy': '🔒 Offline · No data leaves device',
+    'hero.eyebrow': "Redmi Affordability Fest · Dec 2026",
+    'hero.title': 'Big brands. Easy payments.',
+    'hero.desc': "Explore Mobiles, Pads and TVs with card cashback, UPI offers, low-interest NCEMI and buyback upgrades — all from the official Dec'26 scheme sheet.",
+    'hero.p1': 'Phones: 1–2 Dec', 'hero.p2': 'Pads & TVs: 1–31 Dec', 'hero.p3': 'products',
+    'hero.p4': '📄 PDF / photo update: offline reader',
+    'sec.category': 'Shop by category', 'sec.category.sub': 'Redmi & Xiaomi products with live affordability offers',
+    'sec.featured': 'Featured offers', 'sec.featured.sub': 'Tap a product to see full specifications and schemes',
+    'tile.mobile': 'Mobiles', 'tile.mobile.sub': 'Redmi & Xiaomi phones',
+    'tile.tablet': 'Pads', 'tile.tablet.sub': 'Redmi Pad & Xiaomi Pad',
+    'tile.tv': 'TVs', 'tile.tv.sub': 'QLED, Mini LED & 4K',
+    'cat.all': 'All Products', 'cat.mobile': 'Mobiles', 'cat.tablet': 'Pads / Tablets', 'cat.tv': 'Televisions',
+    'cat.count': 'products · prices and schemes from the Dec’26 sheet',
+    'hint.source': 'Specs & images: mi.com.in · Prices & offers: Dec’26 PDF',
+    'allbrands': 'All brands',
+    'sort.default': 'Sort: Default', 'sort.low': 'Price: Low to High', 'sort.high': 'Price: High to Low', 'sort.save': 'Best saving',
+    'no.match': 'No products match your search.',
+    'card.srp': 'SRP', 'card.save': 'Save', 'card.after': 'effective price',
+    'card.maxprice': 'Max price as per scheme sheet',
+    'benefit.cashback': 'Cashback up to', 'benefit.upi': 'UPI cashback', 'benefit.bup': 'BUP up to',
+    'benefit.ncemi': 'NCEMI from 6M to 24M', 'benefit.generic': 'Affordability offers available',
+    'sch.title': 'Affordability schemes', 'sch.sub': "Every row from the Dec'26 PDF — filter by scheme and category",
+    'sch.counts': 'card · UPI · NCEMI · BUP rows', 'sch.search': 'Search model or bank',
+    'th.product': 'Product', 'th.variant': 'Variant', 'th.srp': 'SRP', 'th.minswipe': 'Min swipe',
+    'th.cc': 'CC cashback', 'th.dc': 'DC EMI', 'th.banks': 'Banks', 'th.emi': 'EMI', 'th.period': 'Period',
+    'th.remarks': 'Remarks', 'th.cashback': 'Cashback', 'th.mode': 'Mode', 'th.partners': 'Partners',
+    'th.nemi': 'NCEMI offers (tenure|monthly)', 'th.bupval': 'BUP value', 'th.scheme': 'Scheme',
+    'th.benefit': 'Key benefit', 'th.banksPartners': 'Banks / Partners',
+    'no.rows': 'No scheme rows found.',
+    'type.card': 'Card Cashback', 'type.upi': 'UPI Cashback', 'type.pf': 'Paper Finance', 'type.bup': 'BUP', 'type.all': 'All',
+    'notes.title': 'Terms & purchase velocity', 'notes.sub': 'Important conditions printed in the scheme PDF',
+    'notes.tc': 'Important T&Cs', 'notes.vel': 'Card / UPI velocity (Q4 2026)',
+    'notes.english': 'Source terms are shown in English exactly as printed in the PDF.',
+    'drawer.specs': 'Specifications', 'drawer.specs.sub': 'Official mi.com.in data — not guessed',
+    'drawer.disclaimer': "Prices and scheme rows reproduced from the Xiaomi Dec'26 Affordability Schemes PDF. Scheme availability depends on bank, partner store and purchase window.",
+    'src.title': 'Data & Sources', 'src.sub': 'Verified inputs behind every price and specification',
+    'src.pdf': 'Primary source',
+    'src.pdf.body': "Xiaomi Dec'26 Affordability Schemes.pdf — 1,638,199 bytes. Every price, cashback, NCEMI and BUP row is transcribed from this file.",
+    'src.sha': 'File checksum (SHA-256)',
+    'src.count': 'Dataset', 'src.products': 'products', 'src.mobile': 'mobiles', 'src.tablet': 'pads', 'src.tv': 'TVs',
+    'src.spec': 'Specifications & images',
+    'src.spec.body': 'Official mi.com.in product pages, checked ' + MI_SPEC_DATE + '. No guessed specifications.',
+    'src.privacy': 'Privacy & connectivity',
+    'src.privacy.body': 'No INTERNET permission in the APK. OCR and PDF reading run on-device. Uploaded files are not stored — only extracted values are kept locally, and Reset restores the original PDF.',
+    'src.how': 'How file updates work',
+    'src.how.body': '1) Upload the scheme PDF or a price photo. 2) The PDF text layer is read first; OCR runs only for scanned pages. 3) Values are matched to products and applied. 4) Undo or Reset at any time.',
+    'src.version': 'Build', 'src.note': 'Offers are channel- and bank-specific; confirm eligibility and final price before purchase.',
+    'ocr.title': 'File update', 'ocr.sub': 'PDF or photo · offline reader · English',
+    'ocr.raw': 'Extracted text', 'ocr.undo': '↶ Undo last update', 'ocr.reset': 'Reset to PDF', 'ocr.done': 'Done',
+    'ocr.updated': 'Updated {n} values from the file. Undo is available.',
+    'ocr.nothing': 'Nothing to undo yet.', 'ocr.undid': 'Undid the last file update.',
+    'ocr.resetmsg': 'Restored all prices and schemes to the original Dec’26 PDF.',
+    'ocr.novalues': 'No price or scheme values could be read from that file.'
+  },
+  hi: {
+    'nav.home': 'होम', 'nav.mobile': 'मोबाइल', 'nav.tablet': 'पैड', 'nav.tv': 'टीवी',
+    'nav.schemes': 'किफायती योजनाएँ', 'nav.notes': 'नियम व शर्तें', 'nav.sources': 'डेटा व स्रोत',
+    'brand.sub': 'मोबाइल · पैड · टीवी — कीमतें, स्पेक्स और दिसंबर’26 योजनाएँ',
+    'search.ph': 'मॉडल खोजें, जैसे Note 17 Pro या Pad 8',
+    'upload': '📄 फ़ाइल अपलोड', 'upload.update': '📄 फ़ाइल से अपडेट', 'lang': 'English',
+    'privacy': '🔒 ऑफ़लाइन · डेटा डिवाइस से बाहर नहीं जाता',
+    'hero.eyebrow': 'रेडमी किफायती फेस्ट · दिसंबर 2026',
+    'hero.title': 'बड़े ब्रांड। आसान भुगतान।',
+    'hero.desc': 'मोबाइल, पैड और टीवी पर कार्ड कैशबैक, UPI ऑफ़र, कम ब्याज पर NCEMI और buyback ऑफ़र देखें — सब कुछ आधिकारिक दिसंबर’26 योजना पत्रक से।',
+    'hero.p1': 'फ़ोन: 1–2 दिसंबर', 'hero.p2': 'पैड व टीवी: 1–31 दिसंबर', 'hero.p3': 'उत्पाद',
+    'hero.p4': '📄 PDF / फ़ोटो अपडेट: ऑफ़लाइन रीडर',
+    'sec.category': 'श्रेणी के अनुसार देखें', 'sec.category.sub': 'रेडमी व शाओमी उत्पाद, किफायती ऑफ़र के साथ',
+    'sec.featured': 'विशेष ऑफ़र', 'sec.featured.sub': 'पूरे स्पेक्स व योजनाएँ देखने के लिए उत्पाद पर टैप करें',
+    'tile.mobile': 'मोबाइल', 'tile.mobile.sub': 'रेडमी व शाओमी फ़ोन',
+    'tile.tablet': 'पैड', 'tile.tablet.sub': 'रेडमी पैड व शाओमी पैड',
+    'tile.tv': 'टीवी', 'tile.tv.sub': 'QLED, Mini LED और 4K',
+    'cat.all': 'सभी उत्पाद', 'cat.mobile': 'मोबाइल', 'cat.tablet': 'पैड / टैबलेट', 'cat.tv': 'टेलिविज़न',
+    'cat.count': 'उत्पाद · दिसंबर’26 पत्रक से कीमतें व योजनाएँ',
+    'hint.source': 'स्पेक्स व छवियाँ: mi.com.in · कीमतें व ऑफ़र: दिसंबर’26 PDF',
+    'allbrands': 'सभी ब्रांड',
+    'sort.default': 'क्रम: डिफ़ॉल्ट', 'sort.low': 'कीमत: कम से ज़्यादा', 'sort.high': 'कीमत: ज़्यादा से कम', 'sort.save': 'सबसे ज़्यादा बचत',
+    'no.match': 'आपकी खोज से कोई उत्पाद नहीं मिला।',
+    'card.srp': 'एसआरपी', 'card.save': 'बचत', 'card.after': 'प्रभावी कीमत',
+    'card.maxprice': 'योजना पत्रक के अनुसार अधिकतम कीमत',
+    'benefit.cashback': 'कैशबैक अधिकतम', 'benefit.upi': 'UPI कैशबैक', 'benefit.bup': 'BUP अधिकतम',
+    'benefit.ncemi': 'NCEMI 6M से 24M', 'benefit.generic': 'किफायती ऑफ़र उपलब्ध',
+    'sch.title': 'किफायती योजनाएँ', 'sch.sub': "दिसंबर’26 PDF की हर पंक्ति — योजना और श्रेणी अनुसार छाँटें",
+    'sch.counts': 'कार्ड · UPI · NCEMI · BUP पंक्तियाँ', 'sch.search': 'मॉडल या बैंक खोजें',
+    'th.product': 'उत्पाद', 'th.variant': 'वेरिएंट', 'th.srp': 'एसआरपी', 'th.minswipe': 'न्यूनतम स्वाइप',
+    'th.cc': 'कार्ड कैशबैक', 'th.dc': 'DC EMI', 'th.banks': 'बैंक', 'th.emi': 'EMI', 'th.period': 'अवधि',
+    'th.remarks': 'टिप्पणी', 'th.cashback': 'कैशबैक', 'th.mode': 'मोड', 'th.partners': 'भागीदार',
+    'th.nemi': 'NCEMI ऑफ़र (अवधि|मासिक)', 'th.bupval': 'BUP मूल्य', 'th.scheme': 'योजना',
+    'th.benefit': 'मुख्य लाभ', 'th.banksPartners': 'बैंक / भागीदार',
+    'no.rows': 'कोई योजना पंक्ति नहीं मिली।',
+    'type.card': 'कार्ड कैशबैक', 'type.upi': 'UPI कैशबैक', 'type.pf': 'पेपर फाइनेंस', 'type.bup': 'BUP', 'type.all': 'सभी',
+    'notes.title': 'नियम व खरीद गति', 'notes.sub': 'योजना PDF में छपी महत्वपूर्ण शर्तें',
+    'notes.tc': 'महत्वपूर्ण नियम व शर्तें', 'notes.vel': 'कार्ड / UPI गति (Q4 2026)',
+    'notes.english': 'मूल शर्तें PDF में जैसी छपी हैं, वैसी ही अंग्रेज़ी में दिखाई गई हैं।',
+    'drawer.specs': 'विशेष विवरण', 'drawer.specs.sub': 'आधिकारिक mi.com.in डेटा — अनुमान नहीं',
+    'drawer.disclaimer': "कीमतें व योजना पंक्तियाँ Xiaomi Dec'26 Affordability Schemes PDF से ली गई हैं। योजना बैंक, स्टोर और अवधि पर निर्भर करती है।",
+    'src.title': 'डेटा व स्रोत', 'src.sub': 'हर कीमत व स्पेक के पीछे का सत्यापित आधार',
+    'src.pdf': 'मुख्य स्रोत',
+    'src.pdf.body': "Xiaomi Dec'26 Affordability Schemes.pdf — 1,638,199 बाइट्स। हर कीमत, कैशबैक, NCEMI व BUP पंक्ति इसी फ़ाइल से ली गई है।",
+    'src.sha': 'फ़ाइल चेकसम (SHA-256)',
+    'src.count': 'डेटासेट', 'src.products': 'उत्पाद', 'src.mobile': 'मोबाइल', 'src.tablet': 'पैड', 'src.tv': 'टीवी',
+    'src.spec': 'स्पेक्स व छवियाँ',
+    'src.spec.body': 'आधिकारिक mi.com.in उत्पाद पृष्ठ, जाँच तिथि ' + MI_SPEC_DATE + '। कोई अनुमानित स्पेक नहीं।',
+    'src.privacy': 'गोपनीयता व कनेक्टिविटी',
+    'src.privacy.body': 'APK में INTERNET अनुमति नहीं है। OCR व PDF पढ़ना डिवाइस पर ही होता है। अपलोड की गई फ़ाइल सहेजी नहीं जाती — केवल निकाले गए मान locally रहते हैं, और Reset मूल PDF पर वापस कर देता है।',
+    'src.how': 'फ़ाइल अपडेट कैसे काम करता है',
+    'src.how.body': '1) योजना PDF या कीमत की फ़ोटो अपलोड करें। 2) PDF का टेक्स्ट लेयर पहले पढ़ा जाता है; OCR केवल स्कैन पृष्ठों के लिए। 3) मान उत्पादों से मिलाकर लागू होते हैं। 4) कभी भी Undo या Reset करें।',
+    'src.version': 'बिल्ड', 'src.note': 'ऑफ़र बैंक व स्टोर अनुसार अलग होते हैं; खरीद से पहले पात्रता व अंतिम कीमत जाँचें।',
+    'ocr.title': 'फ़ाइल अपडेट', 'ocr.sub': 'PDF या फ़ोटो · ऑफ़लाइन रीडर · हिन्दी',
+    'ocr.raw': 'निकाला गया टेक्स्ट', 'ocr.undo': '↶ पिछला अपडेट वापस', 'ocr.reset': 'PDF पर रीसेट', 'ocr.done': 'हो गया',
+    'ocr.updated': 'फ़ाइल से {n} मान अपडेट किए गए। वापस किया जा सकता है।',
+    'ocr.nothing': 'वापस करने के लिए कुछ नहीं है।', 'ocr.undid': 'पिछला फ़ाइल अपडेट वापस किया गया।',
+    'ocr.resetmsg': 'सभी कीमतें व योजनाएँ मूल दिसंबर’26 PDF पर बहाल की गईं।',
+    'ocr.novalues': 'उस फ़ाइल से कोई कीमत या योजना नहीं पढ़ी जा सकी।'
+  }
+};
+
+function readLang() {
+  try { return localStorage.getItem('afford_lang') === 'hi' ? 'hi' : 'en'; } catch (e) { return 'en'; }
+}
+function t(key) { return (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key; }
+function catLabel(c) { return t('cat.' + c) || c; }
+
 /* ---------- App state & helpers ---------- */
 const state = {
   tab: 'home', cat: 'all', brand: 'all', sort: 'default', q: '',
-  sType: 'Card Cashback', sCat: 'all', sq: '', selected: null
+  sType: 'Card Cashback', sCat: 'all', sq: '', selected: null,
+  lang: readLang()
 };
 const $ = function (s, root) { return (root || document).querySelector(s); };
 const esc = function (v) {
@@ -2163,9 +2309,8 @@ const esc = function (v) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
   });
 };
-const CAT_LABEL = { all: 'All Products', mobile: 'Mobiles', tablet: 'Pads / Tablets', tv: 'Televisions' };
 
-/* ---------- Simple CSS/SVG device art (no external images, works offline) ---------- */
+/* ---------- Offline SVG device art (fallback only) ---------- */
 function deviceSVG(cat, brand) {
   const a = brand === 'Xiaomi' ? '#4f8fd6' : '#ff6900';
   const b = brand === 'Xiaomi' ? '#87b9ea' : '#ffb37a';
@@ -2189,8 +2334,6 @@ function deviceSVG(cat, brand) {
     '<rect x="31" y="6" width="16" height="4" rx="2" fill="#222"/>' +
     '<circle cx="22" cy="19" r="5" fill="rgba(0,0,0,.28)"/><circle cx="22" cy="19" r="2" fill="rgba(255,255,255,.35)"/></svg>';
 }
-
-/* Official product image from mi.com.in; SVG art is only a fallback. */
 function productImageHTML(p, big) {
   if (!p.image) return deviceSVG(p.category, p.brand);
   return '<img class="' + (big ? 'drawer-img' : 'card-img') + '" src="' + esc(p.image) +
@@ -2200,11 +2343,11 @@ function productImageHTML(p, big) {
 /* ---------- Navigation ---------- */
 function renderNav() {
   const tabs = [
-    ['home', 'Home'], ['mobile', 'Mobiles'], ['tablet', 'Pads'],
-    ['tv', 'TVs'], ['schemes', 'Affordability Schemes'], ['notes', 'Terms & Velocity']
+    ['home', 'nav.home'], ['mobile', 'nav.mobile'], ['tablet', 'nav.tablet'],
+    ['tv', 'nav.tv'], ['schemes', 'nav.schemes'], ['notes', 'nav.notes'], ['sources', 'nav.sources']
   ];
-  $('#nav').innerHTML = tabs.map(function (t) {
-    return '<button data-act="nav" data-tab="' + t[0] + '" class="' + (state.tab === t[0] ? 'active' : '') + '">' + t[1] + '</button>';
+  $('#nav').innerHTML = tabs.map(function (x) {
+    return '<button data-act="nav" data-tab="' + x[0] + '" class="' + (state.tab === x[0] ? 'active' : '') + '">' + t(x[1]) + '</button>';
   }).join('');
 }
 
@@ -2220,29 +2363,46 @@ function catalogProducts(cat) {
   });
   if (state.sort === 'low') list.sort(function (a, b) { return a.price - b.price; });
   if (state.sort === 'high') list.sort(function (a, b) { return b.price - a.price; });
+  if (state.sort === 'save') list.sort(function (a, b) { return benefitOf(b) - benefitOf(a); });
   return list;
+}
+function benefitOfScheme(s) {
+  if (s.kind === 'Card Cashback') return Math.max(s.row.fullSwipe || 0, s.row.dcEmi || 0);
+  if (s.kind === 'UPI Cashback') return s.row.cashback || 0;
+  if (s.kind === 'BUP') return s.row.value || 0;
+  return 0;
+}
+function benefitOf(p) {
+  return p.schemes.reduce(function (m, s) { return Math.max(m, benefitOfScheme(s)); }, 0);
+}
+function effectivePrice(p) {
+  const save = Math.min(benefitOf(p), p.price || 0);
+  return { price: Math.max(0, (p.price || 0) - save), save: save };
 }
 function bestBenefit(p) {
   let best = 0, label = '';
   p.schemes.forEach(function (s) {
     if (s.kind === 'Card Cashback') {
       const v = Math.max(s.row.fullSwipe || 0, s.row.dcEmi || 0);
-      if (v > best) { best = v; label = 'Cashback up to ' + inr(v); }
+      if (v > best) { best = v; label = t('benefit.cashback') + ' ' + inr(v); }
     } else if (s.kind === 'UPI Cashback') {
-      if (s.row.cashback > best) { best = s.row.cashback; label = 'UPI cashback ' + inr(s.row.cashback); }
+      if (s.row.cashback > best) { best = s.row.cashback; label = t('benefit.upi') + ' ' + inr(s.row.cashback); }
     } else if (s.kind === 'BUP') {
-      if (s.row.value > best) { best = s.row.value; label = 'BUP up to ' + inr(s.row.value); }
+      if (s.row.value > best) { best = s.row.value; label = t('benefit.bup') + ' ' + inr(s.row.value); }
     } else if (!label) {
-      label = 'NCEMI from 6M to 24M';
+      label = t('benefit.ncemi');
     }
   });
-  return label || 'Affordability offers available';
+  return label || t('benefit.generic');
 }
 function cardHTML(p) {
+  const ep = effectivePrice(p);
   return '<article class="card" data-act="open" data-id="' + p.id + '">' +
     '<div class="thumb"><span class="badge ' + (p.brand === 'Xiaomi' ? 'xiaomi' : '') + '">' + p.brand + '</span>' + productImageHTML(p, false) + '</div>' +
     '<div class="card-body"><h3>' + esc(p.name) + '</h3><div class="variant">' + esc(p.variant) + '</div>' +
-    '<div class="price">' + inr(p.price) + '<small>Max price as per scheme sheet</small></div>' +
+    '<div class="price">' + inr(ep.price) + '<small>' +
+    (ep.save ? t('card.srp') + ' ' + inr(p.price) + ' · <b class="saveline">' + t('card.save') + ' ' + inr(ep.save) + '</b>' : t('card.maxprice')) +
+    '</small></div>' +
     '<div class="offers-line">' + esc(bestBenefit(p)) + ' →</div></div></article>';
 }
 
@@ -2250,32 +2410,35 @@ function cardHTML(p) {
 function renderHome() {
   const featured = products.filter(function (p) { return p.schemes.length > 2; }).slice(0, 8);
   $('#view').innerHTML =
-    '<section class="hero"><div class="hero-copy"><div class="eyebrow">Redmi Affordability Fest · Dec 2026</div>' +
-    '<h2>Big brands. Easy payments.</h2><p>Explore Mobiles, Pads and TVs with card cashback, UPI offers, low-interest NCEMI and buyback upgrades — all from the official Dec\'26 scheme sheet.</p>' +
-    '<div class="pills"><span class="pill">Phones: 1–2 Dec</span><span class="pill">Pads & TVs: 1–31 Dec</span><span class="pill">' + products.length + ' products</span><span class="pill">📄 PDF / photo update: offline reader</span></div></div>' +
+    '<section class="hero"><div class="hero-copy"><div class="eyebrow">' + t('hero.eyebrow') + '</div>' +
+    '<h2>' + t('hero.title') + '</h2><p>' + t('hero.desc') + '</p>' +
+    '<div class="pills"><span class="pill">' + t('hero.p1') + '</span><span class="pill">' + t('hero.p2') + '</span>' +
+    '<span class="pill">' + products.length + ' ' + t('hero.p3') + '</span><span class="pill">' + t('hero.p4') + '</span>' +
+    '<span class="pill privacy-pill">' + t('privacy') + '</span></div></div>' +
     '<div class="hero-art">📱</div></section>' +
-    '<div class="section-head"><div><h2>Shop by category</h2><p>Redmi & Xiaomi products with live affordability offers</p></div></div>' +
+    '<div class="section-head"><div><h2>' + t('sec.category') + '</h2><p>' + t('sec.category.sub') + '</p></div></div>' +
     '<div class="tiles">' +
-    [['mobile', '📱', 'Mobiles', 'Redmi & Xiaomi phones'], ['tablet', '📲', 'Pads', 'Redmi Pad & Xiaomi Pad'], ['tv', '📺', 'TVs', 'QLED, Mini LED & 4K']]
-      .map(function (t) { return '<div class="tile" data-act="cat" data-cat="' + t[0] + '"><div class="ic">' + t[1] + '</div><div><h3>' + t[2] + '</h3><p>' + t[3] + '</p></div></div>'; }).join('') +
+    [['mobile', '📱', 'tile.mobile', 'tile.mobile.sub'], ['tablet', '📲', 'tile.tablet', 'tile.tablet.sub'], ['tv', '📺', 'tile.tv', 'tile.tv.sub']]
+      .map(function (x) { return '<div class="tile" data-act="cat" data-cat="' + x[0] + '"><div class="ic">' + x[1] + '</div><div><h3>' + t(x[2]) + '</h3><p>' + t(x[3]) + '</p></div></div>'; }).join('') +
     '</div>' +
-    '<div class="section-head"><div><h2>Featured offers</h2><p>Tap a product to see full specifications and schemes</p></div></div>' +
+    '<div class="section-head"><div><h2>' + t('sec.featured') + '</h2><p>' + t('sec.featured.sub') + '</p></div></div>' +
     '<div class="grid">' + featured.map(cardHTML).join('') + '</div>';
 }
 
 function renderCatalog(cat) {
   const list = catalogProducts(cat);
   $('#view').innerHTML =
-    '<div class="section-head"><div><h2>' + CAT_LABEL[cat] + '</h2><p>' + list.length + ' products · prices and schemes from the Dec\'26 sheet</p></div>' +
-    '<span class="hint">Specs &amp; images: mi.com.in · Prices &amp; offers: Dec’26 PDF</span></div>' +
+    '<div class="section-head"><div><h2>' + catLabel(cat) + '</h2><p>' + list.length + ' ' + t('cat.count') + '</p></div>' +
+    '<span class="hint">' + t('hint.source') + '</span></div>' +
     '<div class="filters">' +
     ['all', 'Redmi', 'Xiaomi'].map(function (b) {
-      return '<button class="chip ' + (state.brand === b ? 'active' : '') + '" data-act="brand" data-brand="' + b + '">' + (b === 'all' ? 'All brands' : b) + '</button>';
+      return '<button class="chip ' + (state.brand === b ? 'active' : '') + '" data-act="brand" data-brand="' + b + '">' + (b === 'all' ? t('allbrands') : b) + '</button>';
     }).join('') +
-    '<select class="chip" id="sortSel"><option value="default"' + (state.sort === 'default' ? ' selected' : '') + '>Sort: Default</option>' +
-    '<option value="low"' + (state.sort === 'low' ? ' selected' : '') + '>Price: Low to High</option>' +
-    '<option value="high"' + (state.sort === 'high' ? ' selected' : '') + '>Price: High to Low</option></select></div>' +
-    (list.length ? '<div class="grid">' + list.map(cardHTML).join('') + '</div>' : '<div class="empty">No products match your search.</div>');
+    '<select class="chip" id="sortSel"><option value="default"' + (state.sort === 'default' ? ' selected' : '') + '>' + t('sort.default') + '</option>' +
+    '<option value="low"' + (state.sort === 'low' ? ' selected' : '') + '>' + t('sort.low') + '</option>' +
+    '<option value="high"' + (state.sort === 'high' ? ' selected' : '') + '>' + t('sort.high') + '</option>' +
+    '<option value="save"' + (state.sort === 'save' ? ' selected' : '') + '>' + t('sort.save') + '</option></select></div>' +
+    (list.length ? '<div class="grid">' + list.map(cardHTML).join('') + '</div>' : '<div class="empty">' + t('no.match') + '</div>');
   $('#sortSel').addEventListener('change', function (e) { state.sort = e.target.value; render(); });
 }
 
@@ -2299,47 +2462,48 @@ function offerTags(str) {
   return String(str || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean)
     .map(function (s) { return '<span class="offer-tag">' + esc(s) + '</span>'; }).join('');
 }
+function typeLabel(k) { return t('type.' + k.toLowerCase().replace(/\s+/g, '.')) || k; }
 function schemeTable(rows) {
-  if (!rows.length) return '<div class="empty">No scheme rows found.</div>';
-  const t = state.sType;
+  if (!rows.length) return '<div class="empty">' + t('no.rows') + '</div>';
+  const ty = state.sType;
   let head, body;
-  if (t === 'Card Cashback') {
-    head = ['Product', 'Variant', 'SRP', 'Min swipe', 'CC cashback', 'DC EMI', 'Banks', 'EMI', 'Period', 'Remarks'];
+  if (ty === 'Card Cashback') {
+    head = [t('th.product'), t('th.variant'), t('th.srp'), t('th.minswipe'), t('th.cc'), t('th.dc'), t('th.banks'), t('th.emi'), t('th.period'), t('th.remarks')];
     body = rows.map(function (r) {
       return '<tr><td><strong>' + esc(r.name) + '</strong></td><td>' + esc(r.variant) + '</td><td>' + inr(r.srp) + '</td>' +
         '<td>' + inr(r.minSwipe) + '</td><td>' + inr(r.fullSwipe) + '</td><td>' + inr(r.dcEmi) + '</td>' +
         '<td class="bank">' + esc(r.banks) + '</td><td>' + esc([r.ncemi, r.lcemi].filter(Boolean).join(' / ')) + '</td>' +
         '<td>' + r.from + ' – ' + r.till + '</td><td class="muted">' + esc(r.remarks) + '</td></tr>';
     });
-  } else if (t === 'UPI Cashback') {
-    head = ['Product', 'Variant', 'SRP', 'Min swipe', 'Cashback', 'Mode', 'Period'];
+  } else if (ty === 'UPI Cashback') {
+    head = [t('th.product'), t('th.variant'), t('th.srp'), t('th.minswipe'), t('th.cashback'), t('th.mode'), t('th.period')];
     body = rows.map(function (r) {
       return '<tr><td><strong>' + esc(r.name) + '</strong></td><td>' + esc(r.variant) + '</td><td>' + inr(r.srp) + '</td>' +
         '<td>' + inr(r.minSwipe) + '</td><td>' + inr(r.cashback) + '</td><td>' + r.mode + '</td><td>' + r.from + ' – ' + r.till + '</td></tr>';
     });
-  } else if (t === 'Paper Finance') {
-    head = ['Product', 'Variant', 'SRP', 'Partners', 'NCEMI offers (tenure|monthly)', 'Period', 'Remarks'];
+  } else if (ty === 'Paper Finance') {
+    head = [t('th.product'), t('th.variant'), t('th.srp'), t('th.partners'), t('th.nemi'), t('th.period'), t('th.remarks')];
     body = rows.map(function (r) {
       return '<tr><td><strong>' + esc(r.name) + '</strong></td><td>' + esc(r.variant) + '</td><td>' + inr(r.srp) + '</td>' +
         '<td class="bank">' + esc(r.partners) + '</td><td>' + offerTags(r.offers) + '</td>' +
         '<td>' + r.from + ' – ' + r.till + '</td><td class="muted">' + esc(r.remarks) + '</td></tr>';
     });
-  } else if (t === 'BUP') {
-    head = ['Product', 'Variant', 'SRP', 'BUP value', 'Partners', 'Period'];
+  } else if (ty === 'BUP') {
+    head = [t('th.product'), t('th.variant'), t('th.srp'), t('th.bupval'), t('th.partners'), t('th.period')];
     body = rows.map(function (r) {
       return '<tr><td><strong>' + esc(r.name) + '</strong></td><td>' + esc(r.variant) + '</td><td>' + inr(r.srp) + '</td>' +
         '<td>' + inr(r.value) + '</td><td class="bank">' + esc(r.partners) + '</td><td>' + r.period + '</td></tr>';
     });
   } else {
-    head = ['Product', 'Variant', 'Scheme', 'Key benefit', 'Banks / Partners', 'Period'];
+    head = [t('th.product'), t('th.variant'), t('th.scheme'), t('th.benefit'), t('th.banksPartners'), t('th.period')];
     body = rows.map(function (r) {
       let benefit = '';
       if (r.type === 'Card Cashback') benefit = 'CC ' + inr(r.fullSwipe) + ' · DC ' + inr(r.dcEmi);
-      else if (r.type === 'UPI Cashback') benefit = inr(r.cashback) + ' cashback';
-      else if (r.type === 'BUP') benefit = inr(r.value) + ' buyback';
+      else if (r.type === 'UPI Cashback') benefit = inr(r.cashback) + ' ' + t('th.cashback').toLowerCase();
+      else if (r.type === 'BUP') benefit = inr(r.value) + ' BUP';
       else benefit = offerTags(r.offers);
       return '<tr><td><strong>' + esc(r.name) + '</strong></td><td>' + esc(r.variant) + '</td>' +
-        '<td class="bank">' + esc(r.type) + '</td><td>' + benefit + '</td>' +
+        '<td class="bank">' + esc(typeLabel(r.type)) + '</td><td>' + benefit + '</td>' +
         '<td class="muted">' + esc(r.banks || r.partners || '') + '</td><td>' + (r.from ? r.from + ' – ' + r.till : r.period) + '</td></tr>';
     });
   }
@@ -2350,17 +2514,17 @@ function schemeTable(rows) {
 function renderSchemes() {
   const types = ['Card Cashback', 'UPI Cashback', 'Paper Finance', 'BUP', 'All'];
   $('#view').innerHTML =
-    '<div class="section-head"><div><h2>Affordability schemes</h2><p>Every row from the Dec\'26 PDF — filter by scheme and category</p></div>' +
-    '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="upload-btn" data-act="upload">📄 Update from file</button>' +
-    '<span class="hint">' + cardCashback.length + ' card · ' + upiCashback.length + ' UPI · ' + paperFinance.length + ' NCEMI · ' + bup.length + ' BUP rows</span></div></div>' +
-    '<div class="tabs2">' + types.map(function (t) {
-      return '<button data-act="stype" data-stype="' + t + '" class="' + (state.sType === t ? 'active' : '') + '">' + t + '</button>';
+    '<div class="section-head"><div><h2>' + t('sch.title') + '</h2><p>' + t('sch.sub') + '</p></div>' +
+    '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="upload-btn" data-act="upload">' + t('upload.update') + '</button>' +
+    '<span class="hint">' + cardCashback.length + ' card · ' + upiCashback.length + ' UPI · ' + paperFinance.length + ' NCEMI · ' + bup.length + ' BUP</span></div></div>' +
+    '<div class="tabs2">' + types.map(function (x) {
+      return '<button data-act="stype" data-stype="' + x + '" class="' + (state.sType === x ? 'active' : '') + '">' + typeLabel(x) + '</button>';
     }).join('') + '</div>' +
     '<div class="filters"><select class="chip" id="sCat">' +
     ['all', 'mobile', 'tablet', 'tv'].map(function (c) {
-      return '<option value="' + c + '"' + (state.sCat === c ? ' selected' : '') + '>' + CAT_LABEL[c] + '</option>';
+      return '<option value="' + c + '"' + (state.sCat === c ? ' selected' : '') + '>' + catLabel(c) + '</option>';
     }).join('') + '</select>' +
-    '<div class="searchwrap" style="max-width:300px;flex:none"><span>🔎</span><input id="sSearch" placeholder="Search model or bank" value="' + esc(state.sq) + '"></div></div>' +
+    '<div class="searchwrap" style="max-width:300px;flex:none"><span>🔎</span><input id="sSearch" placeholder="' + t('sch.search') + '" value="' + esc(state.sq) + '"></div></div>' +
     '<div id="schemeTableWrap">' + schemeTable(schemeRows()) + '</div>';
   $('#sCat').addEventListener('change', function (e) { state.sCat = e.target.value; $('#schemeTableWrap').innerHTML = schemeTable(schemeRows()); });
   $('#sSearch').addEventListener('input', function (e) { state.sq = e.target.value; $('#schemeTableWrap').innerHTML = schemeTable(schemeRows()); });
@@ -2368,12 +2532,32 @@ function renderSchemes() {
 
 function renderNotes() {
   $('#view').innerHTML =
-    '<div class="section-head"><div><h2>Terms & purchase velocity</h2><p>Important conditions printed in the scheme PDF</p></div></div>' +
+    '<div class="section-head"><div><h2>' + t('notes.title') + '</h2><p>' + t('notes.sub') + '</p></div></div>' +
+    '<p class="hint" style="margin:0 0 12px">' + t('notes.english') + '</p>' +
     '<div class="notegrid">' +
-    '<div class="note"><h3>Important T&amp;Cs</h3><ul>' + NOTES.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul></div>' +
-    '<div class="note"><h3>Card / UPI velocity (Q4 2026)</h3><ul>' + VELOCITY.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul></div>' +
+    '<div class="note"><h3>' + t('notes.tc') + '</h3><ul>' + NOTES.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul></div>' +
+    '<div class="note"><h3>' + t('notes.vel') + '</h3><ul>' + VELOCITY.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul></div>' +
     '</div>' +
-    '<p class="disclaimer" style="margin-top:20px">Prices, cashback and EMI tenures: Xiaomi Dec\'26 Affordability Schemes.pdf. Specifications and product images: mi.com.in, checked ' + MI_SPEC_DATE + '. Offers are channel- and bank-specific; confirm eligibility and final price on mi.com.in or at the store before purchase.</p>';
+    '<p class="disclaimer" style="margin-top:20px">' + t('drawer.disclaimer') + ' · ' + t('src.spec.body') + '</p>';
+}
+
+function renderSources() {
+  $('#view').innerHTML =
+    '<div class="section-head"><div><h2>' + t('src.title') + '</h2><p>' + t('src.sub') + '</p></div>' +
+    '<span class="hint privacy-pill">' + t('privacy') + '</span></div>' +
+    '<div class="notegrid">' +
+    '<div class="note"><h3>📄 ' + t('src.pdf') + '</h3><p class="hint">' + esc(SOURCE_PDF) + '</p><p>' + t('src.pdf.body') + '</p></div>' +
+    '<div class="note"><h3>🔐 ' + t('src.sha') + '</h3><pre class="hashbox">' + SOURCE_PDF_SHA + '</pre></div>' +
+    '<div class="note"><h3>📊 ' + t('src.count') + '</h3><p><b>' + products.length + '</b> ' + t('src.products') +
+      ' · <b>' + products.filter(function (p) { return p.category === 'mobile'; }).length + '</b> ' + t('src.mobile') +
+      ' · <b>' + products.filter(function (p) { return p.category === 'tablet'; }).length + '</b> ' + t('src.tablet') +
+      ' · <b>' + products.filter(function (p) { return p.category === 'tv'; }).length + '</b> ' + t('src.tv') + '</p>' +
+      '<p class="hint">' + cardCashback.length + ' card · ' + upiCashback.length + ' UPI · ' + paperFinance.length + ' NCEMI · ' + bup.length + ' BUP</p></div>' +
+    '<div class="note"><h3>🌐 ' + t('src.spec') + '</h3><p>' + t('src.spec.body') + '</p></div>' +
+    '<div class="note"><h3>🔒 ' + t('src.privacy') + '</h3><p>' + t('src.privacy.body') + '</p></div>' +
+    '<div class="note"><h3>⚙️ ' + t('src.how') + '</h3><p>' + t('src.how.body') + '</p></div>' +
+    '</div>' +
+    '<p class="disclaimer">' + t('src.note') + ' · ' + t('src.version') + ' ' + APP_VERSION + ' · ' + MI_SPEC_DATE + '</p>';
 }
 
 /* ---------- Product detail drawer ---------- */
@@ -2382,25 +2566,25 @@ function schemeCardHTML(s) {
   const cls = k === 'UPI Cashback' ? 'upi' : k === 'Paper Finance' ? 'pf' : k === 'BUP' ? 'bup' : '';
   let kv = '';
   if (k === 'Card Cashback') {
-    kv = [['Banks', r.banks], ['Min swipe', inr(r.minSwipe)], ['CC cashback', inr(r.fullSwipe)],
-      ['DC EMI cashback', inr(r.dcEmi)], ['NCEMI', r.ncemi], ['LCEMI', r.lcemi],
-      ['Valid', r.from + ' – ' + r.till]].map(function (x) {
+    kv = [[t('th.banks'), r.banks], [t('th.minswipe'), inr(r.minSwipe)], [t('th.cc'), inr(r.fullSwipe)],
+      ['DC EMI', inr(r.dcEmi)], ['NCEMI', r.ncemi], ['LCEMI', r.lcemi],
+      [t('th.period'), r.from + ' – ' + r.till]].map(function (x) {
       return '<div class="kv"><span>' + x[0] + '</span><b>' + esc(x[1] || '—') + '</b></div>';
     }).join('');
   } else if (k === 'UPI Cashback') {
-    kv = [['Cashback', inr(r.cashback)], ['Min swipe', inr(r.minSwipe)], ['Mode', r.mode], ['Valid', r.from + ' – ' + r.till]]
+    kv = [[t('th.cashback'), inr(r.cashback)], [t('th.minswipe'), inr(r.minSwipe)], [t('th.mode'), r.mode], [t('th.period'), r.from + ' – ' + r.till]]
       .map(function (x) { return '<div class="kv"><span>' + x[0] + '</span><b>' + esc(x[1]) + '</b></div>'; }).join('');
   } else if (k === 'Paper Finance') {
-    kv = [['Partners', r.partners], ['Valid', r.from + ' – ' + r.till],
-      ['NCEMI options', offerTags(r.offers)]].map(function (x) {
+    kv = [[t('th.partners'), r.partners], [t('th.period'), r.from + ' – ' + r.till],
+      [t('th.nemi'), offerTags(r.offers)]].map(function (x) {
       return '<div class="kv"><span>' + x[0] + '</span><b style="text-align:right">' + x[1] + '</b></div>';
     }).join('');
   } else {
-    kv = [['BUP value', inr(r.value)], ['Partners', r.partners], ['Period', r.period]]
+    kv = [[t('th.bupval'), inr(r.value)], [t('th.partners'), r.partners], [t('th.period'), r.period]]
       .map(function (x) { return '<div class="kv"><span>' + x[0] + '</span><b>' + esc(x[1]) + '</b></div>'; }).join('');
   }
   const rem = r.remarks ? '<div class="rem">' + esc(r.remarks) + '</div>' : '';
-  return '<div class="scheme"><div class="top"><b>' + esc(k) + '</b><span class="kind ' + cls + '">' + esc(k) + '</span></div>' + kv + rem + '</div>';
+  return '<div class="scheme"><div class="top"><b>' + esc(typeLabel(k)) + '</b><span class="kind ' + cls + '">' + esc(typeLabel(k)) + '</span></div>' + kv + rem + '</div>';
 }
 
 function openDrawer(id) {
@@ -2413,31 +2597,46 @@ function openDrawer(id) {
   const byKind = {};
   p.schemes.forEach(function (s) { (byKind[s.kind] = byKind[s.kind] || []).push(s); });
   const schemesHTML = Object.keys(byKind).map(function (k) {
-    return '<div class="section-head" style="margin:18px 0 8px"><div><h2 style="font-size:15px">' + k + ' <span class="muted" style="font-size:12px">(' + byKind[k].length + ')</span></h2></div></div>' +
+    return '<div class="section-head" style="margin:18px 0 8px"><div><h2 style="font-size:15px">' + esc(typeLabel(k)) + ' <span class="muted" style="font-size:12px">(' + byKind[k].length + ')</span></h2></div></div>' +
       byKind[k].map(schemeCardHTML).join('');
   }).join('');
   const sourceLine = p.miUrl
     ? '<p class="source-line">Specs: <a href="' + esc(p.miUrl) + '" target="_blank" rel="noopener">mi.com.in</a> · checked ' +
       MI_SPEC_DATE + (p.miTitle && p.miTitle !== p.name ? ' · ' + esc(p.miTitle) : '') + '</p>'
     : '';
+  const ep = effectivePrice(p);
   document.body.insertAdjacentHTML('beforeend',
     '<div class="backdrop" id="backdrop"><aside class="drawer">' +
     '<div class="drawer-head"><div class="art">' + productImageHTML(p, true) + '</div>' +
-    '<div><h2>' + esc(p.name) + '</h2><p>' + esc(p.variant) + ' · ' + p.brand + ' · ' + CAT_LABEL[p.category] + '</p>' +
-    '<p style="font-weight:700;font-size:16px;margin-top:6px">' + inr(p.price) + '</p></div>' +
+    '<div><h2>' + esc(p.name) + '</h2><p>' + esc(p.variant) + ' · ' + p.brand + ' · ' + catLabel(p.category) + '</p>' +
+    '<p style="font-weight:700;font-size:16px;margin-top:6px">' + inr(ep.price) +
+    (ep.save ? ' <span style="font-size:11px;font-weight:600;color:#ffc79c">· ' + t('card.save') + ' ' + inr(ep.save) + '</span>' : '') + '</p></div>' +
     '<button class="close" data-act="close">×</button></div>' +
-    '<div class="drawer-body"><div class="section-head" style="margin:0 0 4px"><div><h2 style="font-size:15px">Specifications</h2><p>Official mi.com.in data — not guessed</p></div></div>' +
+    '<div class="drawer-body"><div class="section-head" style="margin:0 0 4px"><div><h2 style="font-size:15px">' + t('drawer.specs') + '</h2><p>' + t('drawer.specs.sub') + '</p></div></div>' +
     sourceLine +
     '<div class="specgrid">' + specs + '</div>' + schemesHTML +
-    '<p class="disclaimer">Prices and scheme rows reproduced from the Xiaomi Dec\'26 Affordability Schemes PDF. Scheme availability depends on bank, partner store and purchase window. Cashback, NCEMI and BUP cannot always be combined — see Terms & Velocity.</p>' +
+    '<p class="disclaimer">' + t('drawer.disclaimer') + '</p>' +
     '</div></aside></div>');
 }
 
+/* ---------- Render ---------- */
+function renderChrome() {
+  const lb = document.getElementById('langBtn');
+  if (lb) lb.textContent = t('lang');
+  const bs = document.getElementById('brandSub');
+  if (bs) bs.textContent = t('brand.sub');
+  const up = document.getElementById('headerUpload');
+  if (up) up.textContent = t('upload');
+  const pp = document.getElementById('privacyPill');
+  if (pp) pp.textContent = t('privacy');
+}
 function render() {
+  renderChrome();
   renderNav();
   if (state.tab === 'home') renderHome();
   else if (state.tab === 'schemes') renderSchemes();
   else if (state.tab === 'notes') renderNotes();
+  else if (state.tab === 'sources') renderSources();
   else renderCatalog(state.tab);
 }
 
@@ -2456,6 +2655,13 @@ document.addEventListener('click', function (e) {
   else if (act === 'ocr-undo') { ocrUndo(); }
   else if (act === 'ocr-reset') { ocrReset(); }
   else if (act === 'ocr-close') { const panel = document.getElementById('ocrPanel'); if (panel) panel.classList.add('hidden'); }
+  else if (act === 'lang') {
+    state.lang = state.lang === 'en' ? 'hi' : 'en';
+    try { localStorage.setItem('afford_lang', state.lang); } catch (err) { /* offline storage optional */ }
+    const panel = document.getElementById('ocrPanel');
+    if (panel) panel.remove();
+    render();
+  }
 });
 document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape' && $('#backdrop')) { $('#backdrop').remove(); state.selected = null; }
