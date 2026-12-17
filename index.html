@@ -2462,7 +2462,15 @@ function offerTags(str) {
   return String(str || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean)
     .map(function (s) { return '<span class="offer-tag">' + esc(s) + '</span>'; }).join('');
 }
-function typeLabel(k) { return t('type.' + k.toLowerCase().replace(/\s+/g, '.')) || k; }
+function typeLabel(k) {
+  const s = String(k || '').toLowerCase();
+  if (s.indexOf('card') === 0) return t('type.card');
+  if (s.indexOf('upi') === 0) return t('type.upi');
+  if (s.indexOf('paper') === 0 || s.indexOf('pf') === 0) return t('type.pf');
+  if (s.indexOf('bup') === 0) return t('type.bup');
+  if (s === 'all') return t('type.all');
+  return k;
+}
 function schemeTable(rows) {
   if (!rows.length) return '<div class="empty">' + t('no.rows') + '</div>';
   const ty = state.sType;
