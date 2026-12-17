@@ -279,7 +279,45 @@ td strong{color:var(--ink);font-weight:750}
 .ocr-actions button:hover{border-color:#ffc9a3}
 .ocr-actions button:first-child{background:var(--soft);border-color:#ffdcc0;color:var(--mi-deep)}
 
+/* ---------- Advisor ---------- */
+.advisor-panel{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;background:#fff;border:1px solid var(--line);
+  border-radius:var(--r-lg);padding:18px;box-shadow:var(--shadow-sm);margin-bottom:16px}
+.advisor-panel label{display:flex;flex-direction:column;gap:7px;font-size:10.5px;text-transform:uppercase;
+  letter-spacing:.8px;font-weight:800;color:var(--muted)}
+.advisor-panel input,.advisor-panel select{border:1px solid var(--line);border-radius:var(--r-sm);
+  padding:11px 12px;font-size:13.5px;color:var(--ink);background:#fafbfc;outline:0;font-weight:650}
+.advisor-panel input:focus,.advisor-panel select:focus{border-color:var(--mi);box-shadow:0 0 0 3px rgba(255,105,0,.12);background:#fff}
+.adv-card .offers-line{color:var(--green);background:#eaf8f1;border-color:#cfeede}
+
+/* ---------- Compare ---------- */
+.cmp-add{position:absolute;right:10px;top:10px;z-index:3;width:30px;height:30px;border-radius:50%;
+  border:1px solid rgba(255,255,255,.9);background:rgba(255,255,255,.92);color:var(--mi-deep);
+  font-size:17px;font-weight:800;line-height:1;box-shadow:0 4px 12px rgba(0,0,0,.1);transition:.18s}
+.cmp-add:hover{transform:scale(1.08);background:#fff}
+.cmp-add.on{background:linear-gradient(135deg,#ff9a4d,#ff5400);color:#fff;border-color:transparent}
+.compare-wrap{background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);overflow:auto;box-shadow:var(--shadow-sm)}
+.compare-grid{display:grid;gap:14px;padding:16px 16px 12px;border-bottom:1px solid var(--line);background:#fafbfc}
+.compare-col{position:relative;background:#fff;border:1px solid var(--line);border-radius:var(--r-md);padding:14px;text-align:center;min-width:0}
+.compare-col h3{font-size:13px;margin:8px 0 2px;font-weight:750;line-height:1.3}
+.compare-col .price{font-size:16px;margin-top:8px}
+.compare-art{height:110px;display:grid;place-items:center}
+.compare-art .card-img{height:100px;max-width:88%;object-fit:contain;filter:drop-shadow(0 8px 10px rgba(0,0,0,.12))}
+.cmp-remove{position:absolute;right:8px;top:8px;width:24px;height:24px;border-radius:50%;border:1px solid var(--line);
+  background:#fff;color:var(--muted);font-size:15px;line-height:1}
+.cmp-remove:hover{color:#c0392b;border-color:#f0c4bf}
+.cmp-row{display:grid;grid-template-columns:180px 1fr;border-bottom:1px solid #eef0f4}
+.cmp-row:last-child{border-bottom:0}
+.cmp-label{padding:12px 16px;background:#fafbfc;font-size:10.5px;text-transform:uppercase;letter-spacing:.7px;
+  font-weight:800;color:var(--muted);border-right:1px solid var(--line)}
+.cmp-values{display:grid;padding:12px 16px;gap:14px;font-size:12.5px;min-width:0}
+.cmp-values>div{font-weight:650;min-width:0;overflow-wrap:anywhere}
+.cmp-spec-head{padding:12px 16px;background:linear-gradient(135deg,#303541,#171a20);color:#fff;
+  font-size:11px;text-transform:uppercase;letter-spacing:1px;font-weight:800}
+
 @media(max-width:760px){
+  .advisor-panel{grid-template-columns:1fr}
+  .cmp-row{grid-template-columns:130px 1fr}
+  .cmp-label,.cmp-values{padding:10px}
   .tiles,.notegrid{grid-template-columns:1fr}
   .nav{top:72px}
   .hero{padding:28px 24px;border-radius:20px}
@@ -2205,6 +2243,17 @@ const I18N = {
     'th.benefit': 'Key benefit', 'th.banksPartners': 'Banks / Partners',
     'no.rows': 'No scheme rows found.',
     'type.card': 'Card Cashback', 'type.upi': 'UPI Cashback', 'type.pf': 'Paper Finance', 'type.bup': 'BUP', 'type.all': 'All',
+    'nav.advisor': 'Advisor', 'nav.compare': 'Compare',
+    'adv.title': 'Smart advisor', 'adv.sub': 'Budget + bank + tenure → best effective price',
+    'adv.budget': 'Budget', 'adv.bank': 'Bank / partner', 'adv.tenure': 'Tenure', 'adv.category': 'Category',
+    'adv.anybank': 'Any bank', 'adv.anytenure': 'Any tenure', 'adv.results': 'matches under budget',
+    'adv.save': 'Cashback', 'adv.emi': 'NCEMI {n}M available', 'adv.noemi': 'NCEMI {n}M not listed',
+    'adv.empty': 'No product fits this budget, bank and tenure. Try a higher budget or Any tenure.',
+    'cmp.title': 'Compare products', 'cmp.sub': 'Select up to 3 products with the ＋ button on any card',
+    'cmp.add': 'Add to compare', 'cmp.clear': 'Clear all', 'cmp.empty': 'No products selected yet. Tap ＋ on any product card.',
+    'cmp.price': 'SRP', 'cmp.effective': 'Effective price', 'cmp.cashback': 'Max cashback',
+    'cmp.ncemi': 'NCEMI options', 'cmp.brand': 'Brand', 'cmp.variant': 'Variant', 'cmp.specs': 'Specifications',
+    'cmp.remove': 'Remove', 'sch.bank': 'Bank filter', 'sch.allbanks': 'All banks',
     'notes.title': 'Terms & purchase velocity', 'notes.sub': 'Important conditions printed in the scheme PDF',
     'notes.tc': 'Important T&Cs', 'notes.vel': 'Card / UPI velocity (Q4 2026)',
     'notes.english': 'Source terms are shown in English exactly as printed in the PDF.',
@@ -2265,6 +2314,17 @@ const I18N = {
     'th.benefit': 'मुख्य लाभ', 'th.banksPartners': 'बैंक / भागीदार',
     'no.rows': 'कोई योजना पंक्ति नहीं मिली।',
     'type.card': 'कार्ड कैशबैक', 'type.upi': 'UPI कैशबैक', 'type.pf': 'पेपर फाइनेंस', 'type.bup': 'BUP', 'type.all': 'सभी',
+    'nav.advisor': 'सलाहकार', 'nav.compare': 'तुलना',
+    'adv.title': 'स्मार्ट सलाहकार', 'adv.sub': 'बजट + बैंक + अवधि → सबसे अच्छी प्रभावी कीमत',
+    'adv.budget': 'बजट', 'adv.bank': 'बैंक / भागीदार', 'adv.tenure': 'अवधि', 'adv.category': 'श्रेणी',
+    'adv.anybank': 'कोई भी बैंक', 'adv.anytenure': 'कोई भी अवधि', 'adv.results': 'बजट के भीतर उत्पाद',
+    'adv.save': 'कैशबैक', 'adv.emi': 'NCEMI {n}M उपलब्ध', 'adv.noemi': 'NCEMI {n}M सूचीबद्ध नहीं',
+    'adv.empty': 'इस बजट, बैंक और अवधि में कोई उत्पाद नहीं मिला। बजट बढ़ाएँ या कोई भी अवधि चुनें।',
+    'cmp.title': 'उत्पादों की तुलना', 'cmp.sub': 'किसी भी कार्ड पर ＋ दबाकर अधिकतम 3 उत्पाद चुनें',
+    'cmp.add': 'तुलना में जोड़ें', 'cmp.clear': 'सब हटाएँ', 'cmp.empty': 'अभी कोई उत्पाद नहीं चुना गया। किसी कार्ड पर ＋ दबाएँ।',
+    'cmp.price': 'एसआरपी', 'cmp.effective': 'प्रभावी कीमत', 'cmp.cashback': 'अधिकतम कैशबैक',
+    'cmp.ncemi': 'NCEMI विकल्प', 'cmp.brand': 'ब्रांड', 'cmp.variant': 'वेरिएंट', 'cmp.specs': 'विशेष विवरण',
+    'cmp.remove': 'हटाएँ', 'sch.bank': 'बैंक फ़िल्टर', 'sch.allbanks': 'सभी बैंक',
     'notes.title': 'नियम व खरीद गति', 'notes.sub': 'योजना PDF में छपी महत्वपूर्ण शर्तें',
     'notes.tc': 'महत्वपूर्ण नियम व शर्तें', 'notes.vel': 'कार्ड / UPI गति (Q4 2026)',
     'notes.english': 'मूल शर्तें PDF में जैसी छपी हैं, वैसी ही अंग्रेज़ी में दिखाई गई हैं।',
@@ -2301,7 +2361,8 @@ function catLabel(c) { return t('cat.' + c) || c; }
 const state = {
   tab: 'home', cat: 'all', brand: 'all', sort: 'default', q: '',
   sType: 'Card Cashback', sCat: 'all', sq: '', selected: null,
-  lang: readLang()
+  bankFilter: 'all', aBudget: 20000, aBank: 'any', aTenure: 'any', aCat: 'all',
+  compare: [], lang: readLang()
 };
 const $ = function (s, root) { return (root || document).querySelector(s); };
 const esc = function (v) {
@@ -2344,10 +2405,12 @@ function productImageHTML(p, big) {
 function renderNav() {
   const tabs = [
     ['home', 'nav.home'], ['mobile', 'nav.mobile'], ['tablet', 'nav.tablet'],
-    ['tv', 'nav.tv'], ['schemes', 'nav.schemes'], ['notes', 'nav.notes'], ['sources', 'nav.sources']
+    ['tv', 'nav.tv'], ['advisor', 'nav.advisor'], ['compare', 'nav.compare'],
+    ['schemes', 'nav.schemes'], ['notes', 'nav.notes'], ['sources', 'nav.sources']
   ];
   $('#nav').innerHTML = tabs.map(function (x) {
-    return '<button data-act="nav" data-tab="' + x[0] + '" class="' + (state.tab === x[0] ? 'active' : '') + '">' + t(x[1]) + '</button>';
+    const label = x[0] === 'compare' ? t('nav.compare') + (state.compare.length ? ' (' + state.compare.length + ')' : '') : t(x[1]);
+    return '<button data-act="nav" data-tab="' + x[0] + '" class="' + (state.tab === x[0] ? 'active' : '') + '">' + label + '</button>';
   }).join('');
 }
 
@@ -2395,10 +2458,60 @@ function bestBenefit(p) {
   });
   return label || t('benefit.generic');
 }
+
+/* ---------- Advisor + bank filter helpers ---------- */
+function bankTokens() {
+  const out = [];
+  [cardCashback, upiCashback, paperFinance, bup].forEach(function (arr) {
+    arr.forEach(function (r) {
+      String(r.banks || r.partners || '').split(/[|,/]/).forEach(function (x) {
+        const v = x.trim();
+        if (v && !/^(any bank|all partners|all banks|upi)$/i.test(v) && out.indexOf(v) < 0) out.push(v);
+      });
+    });
+  });
+  return out.sort(function (a, b) { return a.localeCompare(b); });
+}
+function rowMatchesBank(r, bank) {
+  if (!bank || bank === 'all' || bank === 'any') return true;
+  const s = String(r.banks || r.partners || '').toLowerCase();
+  const b = String(bank).toLowerCase();
+  return s.indexOf(b) >= 0 || s.indexOf('any bank') >= 0 || s.indexOf('all partners') >= 0 || s.indexOf('all banks') >= 0;
+}
+function advisorInfo(p) {
+  let cb = 0;
+  p.schemes.forEach(function (s) {
+    if (!rowMatchesBank(s.row, state.aBank)) return;
+    let v = 0;
+    if (s.kind === 'Card Cashback') v = Math.max(s.row.fullSwipe || 0, s.row.dcEmi || 0);
+    else if (s.kind === 'UPI Cashback') v = s.row.cashback || 0;
+    if (v > cb) cb = v;
+  });
+  const price = p.price || 0;
+  const eff = Math.max(0, price - Math.min(cb, price));
+  const hasTenure = state.aTenure === 'any' || p.schemes.some(function (s) {
+    if (s.kind !== 'Paper Finance') return false;
+    return new RegExp('(^|,)\\s*' + state.aTenure + '\\s*\\|').test(String(s.row.offers || ''));
+  });
+  let emiText = t('benefit.ncemi');
+  if (state.aTenure !== 'any') emiText = hasTenure ? t('adv.emi').replace('{n}', state.aTenure) : t('adv.noemi').replace('{n}', state.aTenure);
+  return { cb: cb, eff: eff, hasTenure: hasTenure, emiText: emiText };
+}
+function advisorMatches() {
+  return products.filter(function (p) { return state.aCat === 'all' || p.category === state.aCat; })
+    .map(function (p) { return { p: p, a: advisorInfo(p) }; })
+    .filter(function (x) { return !Number(state.aBudget) || x.a.eff <= Number(state.aBudget); })
+    .filter(function (x) { return x.a.hasTenure; })
+    .sort(function (a, b) { return a.a.eff - b.a.eff || b.a.cb - a.a.cb; });
+}
+
 function cardHTML(p) {
   const ep = effectivePrice(p);
+  const inCompare = state.compare.indexOf(p.id) >= 0;
   return '<article class="card" data-act="open" data-id="' + p.id + '">' +
-    '<div class="thumb"><span class="badge ' + (p.brand === 'Xiaomi' ? 'xiaomi' : '') + '">' + p.brand + '</span>' + productImageHTML(p, false) + '</div>' +
+    '<div class="thumb"><span class="badge ' + (p.brand === 'Xiaomi' ? 'xiaomi' : '') + '">' + p.brand + '</span>' +
+    '<button class="cmp-add' + (inCompare ? ' on' : '') + '" data-act="compare-add" data-id="' + p.id + '" title="' + t('cmp.add') + '">' + (inCompare ? '✓' : '＋') + '</button>' +
+    productImageHTML(p, false) + '</div>' +
     '<div class="card-body"><h3>' + esc(p.name) + '</h3><div class="variant">' + esc(p.variant) + '</div>' +
     '<div class="price">' + inr(ep.price) + '<small>' +
     (ep.save ? t('card.srp') + ' ' + inr(p.price) + ' · <b class="saveline">' + t('card.save') + ' ' + inr(ep.save) + '</b>' : t('card.maxprice')) +
@@ -2442,6 +2555,90 @@ function renderCatalog(cat) {
   $('#sortSel').addEventListener('change', function (e) { state.sort = e.target.value; render(); });
 }
 
+/* ---------- Smart advisor ---------- */
+function advisorCardHTML(item) {
+  const p = item.p, a = item.a;
+  return '<article class="card adv-card" data-act="open" data-id="' + p.id + '">' +
+    '<div class="thumb"><span class="badge ' + (p.brand === 'Xiaomi' ? 'xiaomi' : '') + '">' + p.brand + '</span>' +
+    '<button class="cmp-add' + (state.compare.indexOf(p.id) >= 0 ? ' on' : '') + '" data-act="compare-add" data-id="' + p.id + '" title="' + t('cmp.add') + '">' +
+    (state.compare.indexOf(p.id) >= 0 ? '✓' : '＋') + '</button>' + productImageHTML(p, false) + '</div>' +
+    '<div class="card-body"><h3>' + esc(p.name) + '</h3><div class="variant">' + esc(p.variant) + '</div>' +
+    '<div class="price">' + inr(a.eff) + '<small>' + t('card.srp') + ' ' + inr(p.price) +
+    (a.cb ? ' · <b class="saveline">' + t('adv.save') + ' ' + inr(a.cb) + '</b>' : '') + '</small></div>' +
+    '<div class="offers-line">' + esc(a.emiText) + '</div></div></article>';
+}
+function updateAdvisorResults() {
+  const box = document.getElementById('advResults');
+  if (!box) return;
+  const list = advisorMatches();
+  $('#advCount').textContent = list.length + ' ' + t('adv.results');
+  box.innerHTML = list.length ? '<div class="grid">' + list.map(advisorCardHTML).join('') + '</div>'
+    : '<div class="empty">' + t('adv.empty') + '</div>';
+}
+function renderAdvisor() {
+  const cats = ['all', 'mobile', 'tablet', 'tv'];
+  $('#view').innerHTML =
+    '<div class="section-head"><div><h2>' + t('adv.title') + '</h2><p>' + t('adv.sub') + '</p></div>' +
+    '<span class="hint privacy-pill">' + t('privacy') + '</span></div>' +
+    '<div class="advisor-panel">' +
+    '<label>' + t('adv.budget') + '<input id="aBudget" type="number" min="0" step="500" value="' + esc(state.aBudget) + '"></label>' +
+    '<label>' + t('adv.bank') + '<select id="aBank"><option value="any"' + (state.aBank === 'any' ? ' selected' : '') + '>' + t('adv.anybank') + '</option>' +
+    bankTokens().map(function (b) { return '<option value="' + esc(b) + '"' + (state.aBank === b ? ' selected' : '') + '>' + esc(b) + '</option>'; }).join('') + '</select></label>' +
+    '<label>' + t('adv.tenure') + '<select id="aTenure">' +
+    ['any', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '20', '24'].map(function (n) {
+      return '<option value="' + n + '"' + (String(state.aTenure) === n ? ' selected' : '') + '>' + (n === 'any' ? t('adv.anytenure') : n + 'M') + '</option>';
+    }).join('') + '</select></label>' +
+    '</div>' +
+    '<div class="filters">' + cats.map(function (c) {
+      return '<button class="chip ' + (state.aCat === c ? 'active' : '') + '" data-act="advcat" data-cat="' + c + '">' + catLabel(c) + '</button>';
+    }).join('') + '</div>' +
+    '<div class="section-head"><div><h2 id="advCount" style="font-size:16px"></h2></div></div>' +
+    '<div id="advResults"></div>';
+  $('#aBudget').addEventListener('input', function (e) { state.aBudget = e.target.value; updateAdvisorResults(); });
+  $('#aBank').addEventListener('change', function (e) { state.aBank = e.target.value; updateAdvisorResults(); });
+  $('#aTenure').addEventListener('change', function (e) { state.aTenure = e.target.value; updateAdvisorResults(); });
+  updateAdvisorResults();
+}
+
+/* ---------- Compare ---------- */
+function renderCompare() {
+  const sel = state.compare.map(function (id) { return products.filter(function (p) { return p.id === id; })[0]; }).filter(Boolean);
+  if (!sel.length) {
+    $('#view').innerHTML = '<div class="section-head"><div><h2>' + t('cmp.title') + '</h2><p>' + t('cmp.sub') + '</p></div></div>' +
+      '<div class="empty">' + t('cmp.empty') + '</div>';
+    return;
+  }
+  const specKeys = [];
+  sel.forEach(function (p) { Object.keys(p.specs).forEach(function (k) { if (specKeys.indexOf(k) < 0) specKeys.push(k); }); });
+  const cells = function (label, fn, cls) {
+    return '<div class="cmp-row ' + (cls || '') + '"><div class="cmp-label">' + label + '</div>' +
+      '<div class="cmp-values" style="grid-template-columns:repeat(' + sel.length + ',minmax(190px,1fr))">' +
+      sel.map(function (p) { return '<div>' + fn(p) + '</div>'; }).join('') + '</div></div>';
+  };
+  $('#view').innerHTML =
+    '<div class="section-head"><div><h2>' + t('cmp.title') + '</h2><p>' + t('cmp.sub') + '</p></div>' +
+    '<button class="chip" data-act="compare-clear">' + t('cmp.clear') + '</button></div>' +
+    '<div class="compare-wrap"><div class="compare-grid" style="grid-template-columns:repeat(' + sel.length + ',minmax(190px,1fr))">' +
+    sel.map(function (p) {
+      const ep = effectivePrice(p);
+      return '<div class="compare-col"><button class="cmp-remove" data-act="compare-remove" data-id="' + p.id + '">×</button>' +
+        '<div class="compare-art">' + productImageHTML(p, false) + '</div>' +
+        '<h3>' + esc(p.name) + '</h3><div class="variant">' + esc(p.variant) + '</div>' +
+        '<div class="price">' + inr(ep.price) + '<small>' + t('card.srp') + ' ' + inr(p.price) + '</small></div></div>';
+    }).join('') + '</div>' +
+    cells(t('cmp.brand'), function (p) { return esc(p.brand); }) +
+    cells(t('cmp.cashback'), function (p) { return inr(benefitOf(p)); }) +
+    cells(t('cmp.ncemi'), function (p) {
+      const pf = p.schemes.filter(function (s) { return s.kind === 'Paper Finance'; })[0];
+      return pf ? offerTags(pf.row.offers) : '<span class="muted">—</span>';
+    }) +
+    (specKeys.length ? '<div class="cmp-spec-head">' + t('cmp.specs') + '</div>' +
+      specKeys.map(function (k) {
+        return cells(esc(k), function (p) { return esc(p.specs[k] || '—'); });
+      }).join('') : '') +
+    '</div>';
+}
+
 function schemeRows() {
   let rows;
   if (state.sType === 'All') rows = [].concat(cardCashback, upiCashback, paperFinance, bup);
@@ -2450,6 +2647,7 @@ function schemeRows() {
   else if (state.sType === 'Paper Finance') rows = paperFinance;
   else rows = bup;
   rows = rows.filter(function (r) { return state.sCat === 'all' || r.category === state.sCat; });
+  rows = rows.filter(function (r) { return rowMatchesBank(r, state.bankFilter); });
   if (state.sq) {
     const q = state.sq.toLowerCase();
     rows = rows.filter(function (r) {
@@ -2532,9 +2730,12 @@ function renderSchemes() {
     ['all', 'mobile', 'tablet', 'tv'].map(function (c) {
       return '<option value="' + c + '"' + (state.sCat === c ? ' selected' : '') + '>' + catLabel(c) + '</option>';
     }).join('') + '</select>' +
+    '<select class="chip" id="bankSel" title="' + t('sch.bank') + '"><option value="all">' + t('sch.allbanks') + '</option>' +
+    bankTokens().map(function (b) { return '<option value="' + esc(b) + '"' + (state.bankFilter === b ? ' selected' : '') + '>' + esc(b) + '</option>'; }).join('') + '</select>' +
     '<div class="searchwrap" style="max-width:300px;flex:none"><span>🔎</span><input id="sSearch" placeholder="' + t('sch.search') + '" value="' + esc(state.sq) + '"></div></div>' +
     '<div id="schemeTableWrap">' + schemeTable(schemeRows()) + '</div>';
   $('#sCat').addEventListener('change', function (e) { state.sCat = e.target.value; $('#schemeTableWrap').innerHTML = schemeTable(schemeRows()); });
+  $('#bankSel').addEventListener('change', function (e) { state.bankFilter = e.target.value; $('#schemeTableWrap').innerHTML = schemeTable(schemeRows()); });
   $('#sSearch').addEventListener('input', function (e) { state.sq = e.target.value; $('#schemeTableWrap').innerHTML = schemeTable(schemeRows()); });
 }
 
@@ -2642,6 +2843,8 @@ function render() {
   renderChrome();
   renderNav();
   if (state.tab === 'home') renderHome();
+  else if (state.tab === 'advisor') renderAdvisor();
+  else if (state.tab === 'compare') renderCompare();
   else if (state.tab === 'schemes') renderSchemes();
   else if (state.tab === 'notes') renderNotes();
   else if (state.tab === 'sources') renderSources();
@@ -2657,6 +2860,15 @@ document.addEventListener('click', function (e) {
   else if (act === 'cat' || act === 'tile') { state.tab = el.dataset.cat; render(); window.scrollTo(0, 0); }
   else if (act === 'brand') { state.brand = el.dataset.brand; render(); }
   else if (act === 'stype') { state.sType = el.dataset.stype; renderSchemes(); }
+  else if (act === 'advcat') { state.aCat = el.dataset.cat; render(); }
+  else if (act === 'compare-add') {
+    const id = el.dataset.id, i = state.compare.indexOf(id);
+    if (i >= 0) state.compare.splice(i, 1);
+    else if (state.compare.length < 3) state.compare.push(id);
+    render();
+  }
+  else if (act === 'compare-remove') { state.compare = state.compare.filter(function (x) { return x !== el.dataset.id; }); render(); }
+  else if (act === 'compare-clear') { state.compare = []; render(); }
   else if (act === 'open') openDrawer(el.dataset.id);
   else if (act === 'close') { $('#backdrop').remove(); state.selected = null; }
   else if (act === 'upload') { $('#photoInput').click(); }
