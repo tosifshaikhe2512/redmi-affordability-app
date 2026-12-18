@@ -2236,6 +2236,8 @@ function ocrProgress(status, progress) {
   const pct = Math.max(0, Math.min(100, Math.round((Number(progress) || 0) * 100)));
   const el = ocrEnsurePanel();
   el.classList.remove('hidden');
+  const prog = el.querySelector('#ocrProg');
+  if (prog) prog.hidden = false;
   const msg = el.querySelector('#ocrMsg');
   if (msg) msg.textContent = status + (pct ? ' · ' + pct + '%' : '');
   const bar = el.querySelector('#ocrBar');
