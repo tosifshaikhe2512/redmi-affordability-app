@@ -279,6 +279,25 @@ td strong{color:var(--ink);font-weight:750}
 .ocr-actions button:hover{border-color:#ffc9a3}
 .ocr-actions button:first-child{background:var(--soft);border-color:#ffdcc0;color:var(--mi-deep)}
 
+/* ---------- Accessibility / extras ---------- */
+.a11y-btn{min-width:40px;padding:10px 10px}
+.a11y-btn.on{background:rgba(255,105,0,.35);border-color:rgba(255,154,77,.8)}
+body.bigtext{font-size:17px}
+body.bigtext .card-body h3{font-size:17px}
+body.bigtext .price{font-size:22px}
+body.bigtext .nav button,body.bigtext .chip,body.bigtext .offer-tag{font-size:13.5px}
+body.contrast{--bg:#eef0f3;--line:#b8c0cc;--muted:#4a5260;--ink:#0b0d12}
+body.contrast .card,body.contrast .note,body.contrast .tile,body.contrast .tablewrap,body.contrast .scheme,body.contrast .advisor-panel{border-color:#aab4c4}
+.countdown{display:inline-block;font-size:10px;font-weight:800;padding:3px 8px;border-radius:999px;margin-left:6px;vertical-align:middle}
+.countdown.ok{background:#eaf8f1;color:#0a7a52;border:1px solid #cfeede}
+.countdown.soon{background:#fff4e8;color:#b35a00;border:1px solid #ffd9b5}
+.countdown.over{background:#fdecec;color:#b33a3a;border:1px solid #f4caca}
+.ocr-review{grid-template-columns:28px 1fr auto}
+.ocr-review input{grid-row:1 / span 2;align-self:center;width:18px;height:18px}
+.drawer-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 6px}
+.drawer-actions .chip{padding:9px 13px}
+.load-more-wrap{display:flex;justify-content:center;margin:22px 0}
+
 /* ---------- Advisor ---------- */
 .advisor-panel{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;background:#fff;border:1px solid var(--line);
   border-radius:var(--r-lg);padding:18px;box-shadow:var(--shadow-sm);margin-bottom:16px}
@@ -344,6 +363,8 @@ td strong{color:var(--ink);font-weight:750}
       <span>🔎</span>
       <input id="globalSearch" type="search" placeholder="Search model, e.g. Note 17 Pro or Pad 8" autocomplete="off">
     </div>
+    <button class="lang-btn a11y-btn" id="bigBtn" data-act="toggle-big" title="Big text">A+</button>
+    <button class="lang-btn a11y-btn" id="contrastBtn" data-act="toggle-contrast" title="High contrast">◐</button>
     <button class="lang-btn" id="langBtn" data-act="lang" title="Switch language / भाषा बदलें">हिन्दी</button>
     <button class="upload-btn" id="headerUpload" data-act="upload" title="Update prices and schemes from a PDF or photo">📄 Upload file</button>
     <input id="photoInput" type="file" accept=".pdf,image/*" multiple hidden>
@@ -1826,22 +1847,16 @@ function ocrUpdateRow(row, fields, log, title) {
   });
 }
 
-function ocrApply(results, rawText) {
-  if (!results.length) {
-    ocrShow(t('ocr.novalues'), []);
-    return;
-  }
-  const before = ocrSnapshot();
+let ocrPending = null;
+
+function ocrCompute(results) {
   const log = [];
   const schemes = results.filter(function (r) { return r.kind === 'scheme'; });
   const tableLines = {};
   schemes.forEach(function (r) { tableLines[r.line] = true; });
-  /* A price tag gives an explicit price. Table rows already carry their own SRP,
-     so price-like numbers on those lines must not be treated as price tags. */
-  const priceResults = results.filter(function (r) {
-    return r.kind === 'price' && !tableLines[r.line];
-  });
+  const priceResults = results.filter(function (r) { return r.kind === 'price' && !tableLines[r.line]; });
 
+  const ops = [];
   schemes.forEach(function (r) {
     const arr = ocrSchemeArray(r.schemeKind);
     let rows = arr.filter(function (row) {
@@ -1853,13 +1868,10 @@ function ocrApply(results, rawText) {
       const narrowed = rows.filter(function (row) { return ocrNorm(row.variant).indexOf(ocrNorm(hint)) >= 0; });
       if (narrowed.length) rows = narrowed;
     }
-    /* Card and UPI tables have several bank-specific rows for one variant. */
     const who = r.fields.banks || r.fields.partners;
     if (who) {
       const wanted = ocrTokenSet(who);
-      const exact = rows.filter(function (row) {
-        return ocrTokenSet(row.banks || row.partners || '') === wanted;
-      });
+      const exact = rows.filter(function (row) { return ocrTokenSet(row.banks || row.partners || '') === wanted; });
       const narrowed = exact.length ? exact : rows.filter(function (row) {
         const have = ocrNorm(row.banks || row.partners || '');
         return wanted.split(' ').some(function (w) { return have.indexOf(w) >= 0; });
@@ -1872,7 +1884,20 @@ function ocrApply(results, rawText) {
       }).slice(0, 1);
     }
     if (rows.length) {
-      rows.forEach(function (row) { ocrUpdateRow(row, r.fields, log, r.product.name + ' · ' + r.schemeKind); });
+      rows.forEach(function (row) {
+        Object.keys(r.fields).forEach(function (k) {
+          const v = r.fields[k];
+          if (v == null || v === '' || (Array.isArray(v) && !v.length)) return;
+          if ((k === 'ncemi' || k === 'lcemi') && !row.lcemi && row.ncemi) {
+            const combined = ocrNorm(r.fields.ncemi || '') + ' ' + ocrNorm(r.fields.lcemi || '');
+            if (combined.replace(/\s+/g, ' ').trim() === ocrNorm(row.ncemi)) return;
+          }
+          if (ocrValuesSame(row[k], v)) return;
+          ops.push({ type:'field', row:row, key:k, value:v, title:r.product.name+' · '+r.schemeKind,
+            field: OCR_FIELD_LABEL[k] || k, from: row[k] == null || row[k] === '' ? '—' : (Array.isArray(row[k])?row[k].join(', '):String(row[k])),
+            to: Array.isArray(v) ? v.join(', ') : String(v) });
+        });
+      });
       return;
     }
     let target = r.product;
@@ -1880,13 +1905,10 @@ function ocrApply(results, rawText) {
       target = ensureProduct(r.product.category, r.product.name, hint, r.fields.srp || r.product.price);
     }
     const row = ocrNewRow(r.schemeKind, target, hint || target.variant, r.fields);
-    arr.push(row);
-    attach(row, r.schemeKind);
-    log.push({ title: target.name + ' · ' + target.variant, field: r.schemeKind, from: '—', to: 'New row added' });
+    ops.push({ type:'newrow', arr:arr, row:row, kind:r.schemeKind, title: target.name + ' · ' + target.variant,
+      field: r.schemeKind, from:'—', to:'New row added' });
   });
 
-  /* Product price: explicit photo wins; otherwise the highest-priority table
-     (Card Cashback, then UPI, Paper Finance, BUP) supplies the SRP. */
   const rank = { 'Card Cashback': 0, 'UPI Cashback': 1, 'Paper Finance': 2, 'BUP': 3 };
   const priceUpdates = {};
   function queuePrice(product, hint, value, priority, explicit) {
@@ -1896,29 +1918,41 @@ function ocrApply(results, rawText) {
     if (!targets.length) targets = [product];
     targets.forEach(function (p) {
       const cur = priceUpdates[p.id];
-      if (!cur || priority < cur.priority) {
-        priceUpdates[p.id] = { p: p, value: value, priority: priority, explicit: explicit };
-      }
+      if (!cur || priority < cur.priority) priceUpdates[p.id] = { p: p, value: value, priority: priority, explicit: explicit };
     });
   }
-  priceResults.forEach(function (r) {
-    queuePrice(r.product, ocrVariantHint(r.line), r.value, -1, true);
-  });
-  schemes.forEach(function (r) {
-    queuePrice(r.product, r.variantHint, r.fields.srp || r.srpHint,
-      rank[r.schemeKind] == null ? 9 : rank[r.schemeKind], false);
-  });
+  priceResults.forEach(function (r) { queuePrice(r.product, ocrVariantHint(r.line), r.value, -1, true); });
+  schemes.forEach(function (r) { queuePrice(r.product, r.variantHint, r.fields.srp || r.srpHint, rank[r.schemeKind] == null ? 9 : rank[r.schemeKind], false); });
   Object.keys(priceUpdates).forEach(function (id) {
     const u = priceUpdates[id];
     if (u.p.price === u.value) return;
-    const old = u.p.price;
-    u.p.price = u.value;
-    if (u.explicit) {
-      u.p.schemes.forEach(function (s) { if (s.row && typeof s.row.srp === 'number') s.row.srp = u.value; });
-    }
-    log.push({ title: u.p.name + ' · ' + u.p.variant, field: 'Price', from: inr(old), to: inr(u.value) });
+    ops.push({ type:'price', p:u.p, value:u.value, explicit:u.explicit, title:u.p.name + ' · ' + u.p.variant,
+      field:'Price', from: inr(u.p.price), to: inr(u.value) });
   });
+  return { ops: ops, log: ops.map(function (o) { return { title:o.title, field:o.field, from:o.from, to:o.to, _op:o }; }) };
+}
 
+function ocrCommitPending(selectedIdx) {
+  if (!ocrPending) return;
+  const sel = new Set(selectedIdx);
+  const before = ocrSnapshot();
+  const applied = [];
+  ocrPending.ops.forEach(function (op, i) {
+    if (!sel.has(i)) return;
+    if (op.type === 'field') {
+      op.row[op.key] = op.value;
+    } else if (op.type === 'newrow') {
+      op.arr.push(op.row);
+      attach(op.row, op.kind);
+    } else if (op.type === 'price') {
+      op.p.price = op.value;
+      if (op.explicit) op.p.schemes.forEach(function (s) { if (s.row && typeof s.row.srp === 'number') s.row.srp = op.value; });
+    }
+    applied.push({ title: op.title, field: op.field, from: op.from, to: op.to });
+  });
+  const rawText = ocrPending.rawText;
+  ocrPending = null;
+  if (!applied.length) { ocrShow((typeof state!=='undefined' && state.lang==='hi')?'कोई बदलाव लागू नहीं किया गया।':'No changes applied.', [], rawText); return; }
   ocrHistory.push(before);
   if (typeof enrichProducts === 'function') enrichProducts();
   buildProductAliases();
@@ -1929,7 +1963,43 @@ function ocrApply(results, rawText) {
   if (backdrop) backdrop.remove();
   if (typeof state !== 'undefined') state.selected = null;
   if (typeof render === 'function') render();
-  ocrShow(t('ocr.updated').replace('{n}', log.length), log, rawText);
+  ocrShow(t('ocr.updated').replace('{n}', applied.length), applied, rawText);
+}
+
+function ocrShowReview(pending) {
+  ocrPending = pending;
+  const panel = ocrEnsurePanel();
+  panel.classList.remove('hidden');
+  const lang = (typeof state !== 'undefined' && state.lang === 'hi');
+  document.getElementById('ocrMsg').textContent = (lang ? pending.log.length + ' बदलाव मिले — लागू करने से पहले जाँचें।' : pending.log.length + ' changes found — review before applying.');
+  const wrap = document.getElementById('ocrLog');
+  wrap.innerHTML = pending.log.map(function (l, i) {
+    return '<label class="ocr-row ocr-review">' +
+      '<input type="checkbox" class="ocr-chk" data-i="' + i + '" checked>' +
+      '<b>' + esc(l.title) + '</b><span>' + esc(l.field) + '</span>' +
+      '<em>' + esc(l.from) + ' → <strong>' + esc(l.to) + '</strong></em>' +
+      '</label>';
+  }).join('');
+  document.getElementById('ocrRawWrap').hidden = true;
+  document.getElementById('ocrActions').innerHTML =
+    '<button data-act="ocr-apply-sel">' + (lang ? 'चयनित लागू करें' : 'Apply selected') + '</button>' +
+    '<button data-act="ocr-apply-all">' + (lang ? 'सभी लागू करें' : 'Apply all') + '</button>' +
+    '<button data-act="ocr-close">' + (lang ? 'रद्द करें' : 'Cancel') + '</button>';
+  panel.querySelector('.ocr-progress').hidden = true;
+}
+
+function ocrApply(results, rawText) {
+  if (!results.length) {
+    ocrShow(t('ocr.novalues'), []);
+    return;
+  }
+  const pending = ocrCompute(results);
+  pending.rawText = rawText;
+  if (!pending.log.length) {
+    ocrShow((typeof state !== 'undefined' && state.lang === 'hi') ? 'फ़ाइल पढ़ी गई — कोई नया बदलाव नहीं मिला।' : 'File read — no new changes found.', [], rawText);
+    return;
+  }
+  ocrShowReview(pending);
 }
 
 function ocrUndo() {
@@ -2144,6 +2214,7 @@ async function ocrHandleFiles(files) {
 }
 
 /* ---------------- OCR panel ---------------- */
+function ocrPanel() { return ocrEnsurePanel(); }
 function ocrEnsurePanel() {
   let el = document.getElementById('ocrPanel');
   if (el) return el;
@@ -2152,10 +2223,10 @@ function ocrEnsurePanel() {
     '<div class="ocr-head"><div><b>' + t('ocr.title') + '</b><span>' + t('ocr.sub') + '</span></div>' +
     '<button class="ocr-x" data-act="ocr-close">×</button></div>' +
     '<p class="ocr-msg" id="ocrMsg"></p>' +
-    '<div class="ocr-progress"><i id="ocrBar"></i></div>' +
+    '<div class="ocr-progress" id="ocrProg"><i id="ocrBar"></i></div>' +
     '<div class="ocr-log" id="ocrLog"></div>' +
     '<details class="ocr-raw" id="ocrRawWrap" hidden><summary>' + t('ocr.raw') + '</summary><pre id="ocrRaw"></pre></details>' +
-    '<div class="ocr-actions"><button data-act="ocr-undo">' + t('ocr.undo') + '</button>' +
+    '<div class="ocr-actions" id="ocrActions"><button data-act="ocr-undo">' + t('ocr.undo') + '</button>' +
     '<button data-act="ocr-reset">' + t('ocr.reset') + '</button><button data-act="ocr-close">' + t('ocr.done') + '</button></div>' +
     '</div></div>');
   return document.getElementById('ocrPanel');
@@ -2174,6 +2245,8 @@ function ocrProgress(status, progress) {
 function ocrShow(message, log, rawText) {
   const el = ocrEnsurePanel();
   el.classList.remove('hidden');
+  const prog = el.querySelector('#ocrProg');
+  if (prog) prog.hidden = false;
   const msg = el.querySelector('#ocrMsg');
   if (msg) msg.textContent = message;
   const bar = el.querySelector('#ocrBar');
@@ -2185,7 +2258,7 @@ function ocrShow(message, log, rawText) {
         return '<div class="ocr-row"><b>' + esc(x.title) + '</b><span>' + esc(x.field) +
           '</span><em>' + esc(x.from) + ' → ' + esc(x.to) + '</em></div>';
       }).join('')
-      : '<p class="muted">No values were changed.</p>';
+      : '<p class="muted">' + ((typeof state !== 'undefined' && state.lang === 'hi') ? 'कोई बदलाव लागू नहीं किया गया।' : 'No values were changed.') + '</p>';
   }
   const wrap = el.querySelector('#ocrRawWrap');
   if (wrap) {
@@ -2195,6 +2268,10 @@ function ocrShow(message, log, rawText) {
       if (pre) pre.textContent = rawText;
     } else wrap.hidden = true;
   }
+  const actions = el.querySelector('#ocrActions');
+  if (actions) actions.innerHTML =
+    '<button data-act="ocr-undo">' + t('ocr.undo') + '</button>' +
+    '<button data-act="ocr-reset">' + t('ocr.reset') + '</button><button data-act="ocr-close">' + t('ocr.done') + '</button>';
 }
 
 /* Load saved photo updates before the first render, then index products for matching. */
@@ -2254,6 +2331,9 @@ const I18N = {
     'cmp.price': 'SRP', 'cmp.effective': 'Effective price', 'cmp.cashback': 'Max cashback',
     'cmp.ncemi': 'NCEMI options', 'cmp.brand': 'Brand', 'cmp.variant': 'Variant', 'cmp.specs': 'Specifications',
     'cmp.remove': 'Remove', 'sch.bank': 'Bank filter', 'sch.allbanks': 'All banks',
+    'deal.share': 'Download deal card', 'deal.title': 'Deal card', 'deal.note': 'Offline deal card · verify final price at store',
+    'load.more': 'Load more', 'countdown.left': '{n} days left', 'countdown.last': 'Last day', 'countdown.over': 'Offer ended',
+    'a11y.big': 'A+', 'a11y.contrast': '◐', 'drawer.compare': 'Add to Compare', 'drawer.compared': 'Added to Compare',
     'notes.title': 'Terms & purchase velocity', 'notes.sub': 'Important conditions printed in the scheme PDF',
     'notes.tc': 'Important T&Cs', 'notes.vel': 'Card / UPI velocity (Q4 2026)',
     'notes.english': 'Source terms are shown in English exactly as printed in the PDF.',
@@ -2325,6 +2405,9 @@ const I18N = {
     'cmp.price': 'एसआरपी', 'cmp.effective': 'प्रभावी कीमत', 'cmp.cashback': 'अधिकतम कैशबैक',
     'cmp.ncemi': 'NCEMI विकल्प', 'cmp.brand': 'ब्रांड', 'cmp.variant': 'वेरिएंट', 'cmp.specs': 'विशेष विवरण',
     'cmp.remove': 'हटाएँ', 'sch.bank': 'बैंक फ़िल्टर', 'sch.allbanks': 'सभी बैंक',
+    'deal.share': 'डील कार्ड डाउनलोड', 'deal.title': 'डील कार्ड', 'deal.note': 'ऑफ़लाइन डील कार्ड · स्टोर पर अंतिम कीमत जाँचें',
+    'load.more': 'और दिखाएँ', 'countdown.left': '{n} दिन बाकी', 'countdown.last': 'आख़िरी दिन', 'countdown.over': 'ऑफ़र समाप्त',
+    'a11y.big': 'A+', 'a11y.contrast': '◐', 'drawer.compare': 'तुलना में जोड़ें', 'drawer.compared': 'तुलना में जोड़ा गया',
     'notes.title': 'नियम व खरीद गति', 'notes.sub': 'योजना PDF में छपी महत्वपूर्ण शर्तें',
     'notes.tc': 'महत्वपूर्ण नियम व शर्तें', 'notes.vel': 'कार्ड / UPI गति (Q4 2026)',
     'notes.english': 'मूल शर्तें PDF में जैसी छपी हैं, वैसी ही अंग्रेज़ी में दिखाई गई हैं।',
@@ -2362,7 +2445,9 @@ const state = {
   tab: 'home', cat: 'all', brand: 'all', sort: 'default', q: '',
   sType: 'Card Cashback', sCat: 'all', sq: '', selected: null,
   bankFilter: 'all', aBudget: 20000, aBank: 'any', aTenure: 'any', aCat: 'all',
-  compare: [], lang: readLang()
+  compare: [], shown: 16, lang: readLang(),
+  big: localStorage.getItem('afford_big') === '1',
+  contrast: localStorage.getItem('afford_contrast') === '1'
 };
 const $ = function (s, root) { return (root || document).querySelector(s); };
 const esc = function (v) {
@@ -2437,6 +2522,34 @@ function benefitOfScheme(s) {
 }
 function benefitOf(p) {
   return p.schemes.reduce(function (m, s) { return Math.max(m, benefitOfScheme(s)); }, 0);
+}
+
+function schemeWindow(p) {
+  let end = null;
+  p.schemes.forEach(function (s) {
+    const r = s.row || {};
+    const t = String(r.till || r.period || '');
+    // '02-Dec' or '31-Dec' or "1st to 2nd Dec'26"
+    let m = t.match(/(\\d{1,2})\\s*-?\\s*(Dec)/i);
+    if (!m) {
+      const mm = t.match(/to\\s*(\\d{1,2})\\w*\\s*Dec/i); if (mm) m = [0, mm[1], 'Dec'];
+    }
+    if (m) { const day = Number(m[1]); const d = new Date(2026, 11, day, 23, 59, 59); if (!end || d > end) end = d; }
+  });
+  return end;
+}
+function countdownHTML(p) {
+  const end = schemeWindow(p);
+  if (!end) return '';
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const endDay = new Date(end.getFullYear(), end.getMonth(), end.getDate());
+  const days = Math.round((endDay - today) / 86400000);
+  let cls = 'ok', txt = t('countdown.left').replace('{n}', days);
+  if (days === 0) { cls = 'soon'; txt = t('countdown.last'); }
+  else if (days < 0) { cls = 'over'; txt = t('countdown.over'); }
+  else if (days <= 3) { cls = 'soon'; }
+  return '<span class="countdown ' + cls + '">' + esc(txt) + '</span>';
 }
 function effectivePrice(p) {
   const save = Math.min(benefitOf(p), p.price || 0);
@@ -2513,7 +2626,7 @@ function cardHTML(p) {
     '<button class="cmp-add' + (inCompare ? ' on' : '') + '" data-act="compare-add" data-id="' + p.id + '" title="' + t('cmp.add') + '">' + (inCompare ? '✓' : '＋') + '</button>' +
     productImageHTML(p, false) + '</div>' +
     '<div class="card-body"><h3>' + esc(p.name) + '</h3><div class="variant">' + esc(p.variant) + '</div>' +
-    '<div class="price">' + inr(ep.price) + '<small>' +
+    '<div class="price">' + inr(ep.price) + countdownHTML(p) + '<small>' +
     (ep.save ? t('card.srp') + ' ' + inr(p.price) + ' · <b class="saveline">' + t('card.save') + ' ' + inr(ep.save) + '</b>' : t('card.maxprice')) +
     '</small></div>' +
     '<div class="offers-line">' + esc(bestBenefit(p)) + ' →</div></div></article>';
@@ -2540,6 +2653,7 @@ function renderHome() {
 
 function renderCatalog(cat) {
   const list = catalogProducts(cat);
+  const shown = list.slice(0, state.shown || 16);
   $('#view').innerHTML =
     '<div class="section-head"><div><h2>' + catLabel(cat) + '</h2><p>' + list.length + ' ' + t('cat.count') + '</p></div>' +
     '<span class="hint">' + t('hint.source') + '</span></div>' +
@@ -2551,7 +2665,8 @@ function renderCatalog(cat) {
     '<option value="low"' + (state.sort === 'low' ? ' selected' : '') + '>' + t('sort.low') + '</option>' +
     '<option value="high"' + (state.sort === 'high' ? ' selected' : '') + '>' + t('sort.high') + '</option>' +
     '<option value="save"' + (state.sort === 'save' ? ' selected' : '') + '>' + t('sort.save') + '</option></select></div>' +
-    (list.length ? '<div class="grid">' + list.map(cardHTML).join('') + '</div>' : '<div class="empty">' + t('no.match') + '</div>');
+    (list.length ? '<div class="grid" id="catalogGrid">' + shown.map(cardHTML).join('') + '</div>' : '<div class="empty">' + t('no.match') + '</div>') +
+    (list.length > shown.length ? '<div class="load-more-wrap"><button class="chip" data-act="load-more">' + t('load.more') + ' (' + (list.length - shown.length) + ')</button></div>' : '');
   $('#sortSel').addEventListener('change', function (e) { state.sort = e.target.value; render(); });
 }
 
@@ -2814,12 +2929,17 @@ function openDrawer(id) {
       MI_SPEC_DATE + (p.miTitle && p.miTitle !== p.name ? ' · ' + esc(p.miTitle) : '') + '</p>'
     : '';
   const ep = effectivePrice(p);
+  const inCmp = state.compare.indexOf(p.id) >= 0;
   document.body.insertAdjacentHTML('beforeend',
     '<div class="backdrop" id="backdrop"><aside class="drawer">' +
     '<div class="drawer-head"><div class="art">' + productImageHTML(p, true) + '</div>' +
-    '<div><h2>' + esc(p.name) + '</h2><p>' + esc(p.variant) + ' · ' + p.brand + ' · ' + catLabel(p.category) + '</p>' +
+    '<div><h2>' + esc(p.name) + '</h2><p>' + esc(p.variant) + ' · ' + p.brand + ' · ' + catLabel(p.category) + ' ' + countdownHTML(p) + '</p>' +
     '<p style="font-weight:700;font-size:16px;margin-top:6px">' + inr(ep.price) +
-    (ep.save ? ' <span style="font-size:11px;font-weight:600;color:#ffc79c">· ' + t('card.save') + ' ' + inr(ep.save) + '</span>' : '') + '</p></div>' +
+    (ep.save ? ' <span style="font-size:11px;font-weight:600;color:#ffc79c">· ' + t('card.save') + ' ' + inr(ep.save) + '</span>' : '') + '</p>' +
+    '<div class="drawer-actions">' +
+    '<button class="chip" data-act="compare-add" data-id="' + p.id + '">' + (inCmp ? t('drawer.compared') : t('drawer.compare')) + '</button>' +
+    '<button class="chip" data-act="deal-card" data-id="' + p.id + '">' + t('deal.share') + '</button>' +
+    '</div></div>' +
     '<button class="close" data-act="close">×</button></div>' +
     '<div class="drawer-body"><div class="section-head" style="margin:0 0 4px"><div><h2 style="font-size:15px">' + t('drawer.specs') + '</h2><p>' + t('drawer.specs.sub') + '</p></div></div>' +
     sourceLine +
@@ -2828,7 +2948,60 @@ function openDrawer(id) {
     '</div></aside></div>');
 }
 
+/* ---------- Deal card (offline PNG) ---------- */
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+function wrapText(ctx,text,x,y,maxW,lineH,maxLines){
+  const words=String(text||'').split(/\s+/); let line='',lines=[];
+  for(let i=0;i<words.length;i++){ const test=line?line+' '+words[i]:words[i]; if(ctx.measureText(test).width>maxW && line){ lines.push(line); line=words[i]; if(lines.length>=maxLines-1) break; } else line=test; }
+  if(line && lines.length<maxLines) lines.push(line);
+  lines.forEach((l,i)=>ctx.fillText(l,x,y+i*lineH));
+  return lines.length;
+}
+function downloadDealCard(id){
+  const p = products.filter(function(x){return x.id===id;})[0]; if(!p) return;
+  const ep = effectivePrice(p);
+  const c = document.createElement('canvas'); c.width=1080; c.height=1350; const g=c.getContext('2d');
+  // bg
+  g.fillStyle='#f4f5f8'; g.fillRect(0,0,1080,1350);
+  const grd=g.createLinearGradient(0,0,1080,420); grd.addColorStop(0,'#191c22'); grd.addColorStop(1,'#3a2a20'); g.fillStyle=grd; g.fillRect(0,0,1080,420);
+  // brand
+  g.fillStyle='#ff6900'; roundRect(g,60,56,92,92,24); g.fill(); g.fillStyle='#fff'; g.font='800 44px Arial'; g.fillText('Mi',84,116);
+  g.fillStyle='#fff'; g.font='700 34px Arial'; g.fillText('I ❤MI  Affordability Store',180,96);
+  g.fillStyle='#d7dbe3'; g.font='400 24px Arial'; g.fillText("Dec'26 schemes · offline verified",180,134);
+  // card
+  g.fillStyle='#ffffff'; roundRect(g,60,220,960,980,36); g.fill();
+  g.strokeStyle='#e9ebf0'; g.lineWidth=2; roundRect(g,60,220,960,980,36); g.stroke();
+  // product name
+  g.fillStyle='#15171c'; g.font='800 54px Arial'; wrapText(g,p.name,110,320,860,64,2);
+  g.fillStyle='#707783'; g.font='500 30px Arial'; g.fillText(p.variant+'  ·  '+p.brand+'  ·  '+catLabel(p.category),110,420);
+  // price block
+  g.fillStyle='#fff4ea'; roundRect(g,110,470,860,170,24); g.fill();
+  g.fillStyle='#ff6900'; g.font='800 28px Arial'; g.fillText('EFFECTIVE PRICE',150,525);
+  g.fillStyle='#15171c'; g.font='800 78px Arial'; g.fillText(inr(ep.price),150,610);
+  if(ep.save){ g.fillStyle='#0b9161'; g.font='700 30px Arial'; g.fillText(t('card.srp')+' '+inr(p.price)+'  ·  '+t('card.save')+' '+inr(ep.save),520,605); }
+  // benefits
+  g.fillStyle='#15171c'; g.font='700 30px Arial'; g.fillText(bestBenefit(p),110,710);
+  const end = schemeWindow(p); if(end){ g.fillStyle='#707783'; g.font='400 26px Arial'; g.fillText('Offer window: till '+end.getDate()+' Dec 2026',110,752); }
+  // specs
+  g.fillStyle='#ff6900'; g.font='800 24px Arial'; g.fillText('KEY SPECS (mi.com.in)',110,820);
+  g.fillStyle='#2b2f38'; g.font='400 27px Arial';
+  const keys=Object.keys(p.specs).slice(0,6); let yy=868;
+  keys.forEach(function(k){ g.fillStyle='#707783'; g.font='600 24px Arial'; g.fillText(k,110,yy); g.fillStyle='#15171c'; g.font='600 26px Arial'; wrapText(g,p.specs[k],360,yy,610,34,1); yy+=54; });
+  // footer
+  g.fillStyle='#707783'; g.font='400 22px Arial'; g.fillText(t('deal.note'),110,1130);
+  g.fillText('https://tosifshaikhe2512.github.io/redmi-affordability-app/',110,1165);
+  // download
+  const a=document.createElement('a'); a.download = (p.name+'-'+p.variant).replace(/[^a-z0-9]+/gi,'-').toLowerCase()+'-deal.png';
+  a.href=c.toDataURL('image/png'); a.click();
+}
+
 /* ---------- Render ---------- */
+function applyPrefs() {
+  document.body.classList.toggle('bigtext', !!state.big);
+  document.body.classList.toggle('contrast', !!state.contrast);
+}
 function renderChrome() {
   const lb = document.getElementById('langBtn');
   if (lb) lb.textContent = t('lang');
@@ -2838,8 +3011,13 @@ function renderChrome() {
   if (up) up.textContent = t('upload');
   const pp = document.getElementById('privacyPill');
   if (pp) pp.textContent = t('privacy');
+  const bb = document.getElementById('bigBtn');
+  if (bb) { bb.textContent = t('a11y.big'); bb.classList.toggle('on', !!state.big); }
+  const cb = document.getElementById('contrastBtn');
+  if (cb) { cb.textContent = t('a11y.contrast'); cb.classList.toggle('on', !!state.contrast); }
 }
 function render() {
+  applyPrefs();
   renderChrome();
   renderNav();
   if (state.tab === 'home') renderHome();
@@ -2856,9 +3034,10 @@ document.addEventListener('click', function (e) {
   const el = e.target.closest('[data-act]');
   if (!el) { if (e.target.id === 'backdrop') { $('#backdrop').remove(); state.selected = null; } return; }
   const act = el.dataset.act;
-  if (act === 'nav') { state.tab = el.dataset.tab; state.q = ''; $('#globalSearch').value = ''; render(); window.scrollTo(0, 0); }
-  else if (act === 'cat' || act === 'tile') { state.tab = el.dataset.cat; render(); window.scrollTo(0, 0); }
-  else if (act === 'brand') { state.brand = el.dataset.brand; render(); }
+  if (act === 'nav') { state.tab = el.dataset.tab; state.q = ''; state.shown = 16; $('#globalSearch').value = ''; render(); window.scrollTo(0, 0); }
+  else if (act === 'cat' || act === 'tile') { state.tab = el.dataset.cat; state.shown = 16; render(); window.scrollTo(0, 0); }
+  else if (act === 'brand') { state.brand = el.dataset.brand; state.shown = 16; render(); }
+  else if (act === 'load-more') { state.shown = (state.shown || 16) + 16; render(); }
   else if (act === 'stype') { state.sType = el.dataset.stype; renderSchemes(); }
   else if (act === 'advcat') { state.aCat = el.dataset.cat; render(); }
   else if (act === 'compare-add') {
@@ -2869,11 +3048,18 @@ document.addEventListener('click', function (e) {
   }
   else if (act === 'compare-remove') { state.compare = state.compare.filter(function (x) { return x !== el.dataset.id; }); render(); }
   else if (act === 'compare-clear') { state.compare = []; render(); }
+  else if (act === 'deal-card') { downloadDealCard(el.dataset.id); }
   else if (act === 'open') openDrawer(el.dataset.id);
   else if (act === 'close') { $('#backdrop').remove(); state.selected = null; }
   else if (act === 'upload') { $('#photoInput').click(); }
   else if (act === 'ocr-undo') { ocrUndo(); }
   else if (act === 'ocr-reset') { ocrReset(); }
+  else if (act === 'ocr-apply-all') { if (typeof ocrPending !== 'undefined' && ocrPending) ocrCommitPending(ocrPending.ops.map(function(_,i){return i;})); }
+  else if (act === 'ocr-apply-sel') {
+    if (typeof ocrPending === 'undefined' || !ocrPending) return;
+    const idx = Array.prototype.slice.call(document.querySelectorAll('.ocr-chk:checked')).map(function(c){return Number(c.getAttribute('data-i'));});
+    ocrCommitPending(idx);
+  }
   else if (act === 'ocr-close') { const panel = document.getElementById('ocrPanel'); if (panel) panel.classList.add('hidden'); }
   else if (act === 'lang') {
     state.lang = state.lang === 'en' ? 'hi' : 'en';
@@ -2882,6 +3068,8 @@ document.addEventListener('click', function (e) {
     if (panel) panel.remove();
     render();
   }
+  else if (act === 'toggle-big') { state.big = !state.big; try { localStorage.setItem('afford_big', state.big ? '1' : '0'); } catch(e){} render(); }
+  else if (act === 'toggle-contrast') { state.contrast = !state.contrast; try { localStorage.setItem('afford_contrast', state.contrast ? '1' : '0'); } catch(e){} render(); }
 });
 document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape' && $('#backdrop')) { $('#backdrop').remove(); state.selected = null; }
@@ -2896,8 +3084,8 @@ $('#photoInput').addEventListener('change', function (e) {
   e.target.value = '';
 });
 
+applyPrefs();
 render();
-
 </script>
 </body>
 </html>
